@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (
 )
 
 from gui.ui.components.activity_bar import ActivityBar
+from gui.ui.components.explorer.folder_header import FolderHeader
 from gui.ui.components.explorer.tree import ExplorerTree
 from gui.ui.icons.files import PiumaFileIconProvider
 
@@ -44,6 +45,8 @@ class PiumaSidebar(QWidget):
         title = QLabel("EXPLORER")
         title.setObjectName("ExplorerTitle")
 
+        self.folder_header = FolderHeader()
+
         self.model = QFileSystemModel(self)
         self.model.setReadOnly(True)
         self.icon_provider = PiumaFileIconProvider()
@@ -55,6 +58,7 @@ class PiumaSidebar(QWidget):
             self.tree.hideColumn(column)
 
         explorer_layout.addWidget(title)
+        explorer_layout.addWidget(self.folder_header)
         explorer_layout.addWidget(self.tree)
 
         layout.addWidget(self.activity_bar)
@@ -63,7 +67,7 @@ class PiumaSidebar(QWidget):
         self.btn_explorer.clicked.connect(
             self._toggle_explorer
         )
-        self.btn_folder.clicked.connect(self._open_folder)
+        self.btn_folder.clicked.connect(self.open_folder)
         self.tree.clicked.connect(self._open_file)
 
         self.set_folder(Path.cwd())
@@ -73,7 +77,7 @@ class PiumaSidebar(QWidget):
             self.btn_explorer.isChecked()
         )
 
-    def _open_folder(self) -> None:
+    def open_folder(self) -> None:
         folder = QFileDialog.getExistingDirectory(
             self, "Open folder"
         )
@@ -88,6 +92,8 @@ class PiumaSidebar(QWidget):
             self.file_opened.emit(path)
 
     def set_folder(self, path: str | Path) -> None:
+        path = Path(path).resolve()
         index = self.model.setRootPath(str(path))
         self.tree.setRootIndex(index)
-        self.explorer.setToolTip(str(Path(path).resolve()))
+        self.folder_header.set_folder(path)
+        self.explorer.setToolTip(str(path))
