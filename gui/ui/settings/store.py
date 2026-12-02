@@ -23,6 +23,7 @@ DEFAULTS = {
     "default_newline": "\n",
     "clear_output_on_run": True,
     "run_working_directory": "workspace",
+    "restore_session": True,
 }
 
 RANGES = {"auto_save_delay": (300, 10000), "font_size": (10, 32), "cursor_width": (1, 4)}

@@ -3,7 +3,7 @@ from pathlib import Path
 from PySide6.QtWidgets import QFileDialog, QInputDialog, QMainWindow, QMessageBox, QSplitter, QStackedWidget, QToolButton
 from PySide6.QtGui import QAction, QIcon, QKeySequence, QTextCursor, QTextDocument
 
-from PySide6.QtCore import QDir, QIODevice, QSaveFile, Qt
+from PySide6.QtCore import QDir, QIODevice, QSaveFile, QTimer, Qt
 
 from core.files import TextFile, encode_text, read_text_file
 from core.paths import logos
@@ -14,6 +14,7 @@ from ..views.settings import SettingsView
 from gui.ui.settings.store import Settings
 from gui.ui.components.runner.panel import RunPanel
 from gui.views.packages import PackagesView
+from gui.ui.state.session import clear_session, load_session, save_session
 
 
 class MainWindow(QMainWindow):
@@ -44,6 +45,8 @@ class MainWindow(QMainWindow):
         self.settings_view.close_requested.connect(self.close_settings)
         self.sidebar.btn_settings.clicked.connect(self.toggle_settings)
         self.tabs.auto_save_requested.connect(self.auto_save)
+        self.tabs.save_requested.connect(self.save_editor)
+        self.tabs.save_as_requested.connect(self.save_editor_as)
         self.settings.changed.connect(self.apply_workspace_settings)
         self.apply_workspace_settings()
         self.welcome.new_file_requested.connect(self.new_file)
@@ -76,6 +79,7 @@ class MainWindow(QMainWindow):
             (QKeySequence(QKeySequence.StandardKey.New), self.new_file),
             (QKeySequence(QKeySequence.StandardKey.Open), self.choose_file),
             (QKeySequence(QKeySequence.StandardKey.Save), self.save_file),
+            (QKeySequence(QKeySequence.StandardKey.SaveAs), self.save_file_as),
             (QKeySequence(QKeySequence.StandardKey.Close), self.close_file),
             (QKeySequence("Ctrl+K, Ctrl+O"), self.sidebar.open_folder),
             (QKeySequence("Ctrl+,"), self.open_settings),
@@ -90,6 +94,60 @@ class MainWindow(QMainWindow):
             action.setShortcut(key)
             action.triggered.connect(callback)
             self.addAction(action)
+
+        self._scroll_restore = []
+        self._restore_timer = QTimer(self)
+        self._restore_timer.setSingleShot(True)
+        self._restore_timer.timeout.connect(self._restore_scroll)
+        self.restore_session()
+
+    def restore_session(self) -> None:
+        if not self.settings.values["restore_session"]:
+            return
+        state = load_session(self.settings.backend)
+        if state is None:
+            return
+        skipped = 0
+        folder = Path(state["workspace"])
+        try:
+            workspace_available = folder.is_dir()
+        except (OSError, ValueError):
+            workspace_available = False
+        if workspace_available:
+            self.sidebar.set_folder(folder)
+        for item in state["files"]:
+            try:
+                file = read_text_file(item["path"], item["encoding"])
+            except (OSError, ValueError, LookupError):
+                skipped += 1
+                continue
+            editor = self.tabs.add_file(file)
+            end = editor.document().characterCount() - 1
+            cursor = editor.textCursor()
+            cursor.setPosition(min(item["anchor"], end))
+            cursor.setPosition(min(item["cursor"], end), QTextCursor.MoveMode.KeepAnchor)
+            editor.setTextCursor(cursor)
+            self._scroll_restore.append((file.path, item["scroll_x"], item["scroll_y"]))
+        if state["active"]:
+            index = self.tabs.find_file(state["active"])
+            if index >= 0:
+                self.tabs.setCurrentIndex(index)
+        self._update_title()
+        self._restore_timer.start(0)
+        if not workspace_available:
+            self.statusBar().showMessage("The previous workspace is unavailable. Files were reopened where possible.", 8000)
+        elif skipped:
+            self.statusBar().showMessage(f"Session restored. {skipped} file(s) could not be reopened.", 8000)
+
+    def _restore_scroll(self):
+        for path, horizontal, vertical in self._scroll_restore:
+            index = self.tabs.find_file(path)
+            if index >= 0:
+                editor = self.tabs.widget(index)
+                editor.ensureCursorVisible()
+                editor.verticalScrollBar().setValue(vertical)
+                editor.horizontalScrollBar().setValue(horizontal)
+        self._scroll_restore.clear()
 
     def run_file(self) -> None:
         editor = self.tabs.currentWidget()
@@ -198,6 +256,8 @@ class MainWindow(QMainWindow):
         filters = QDir.Filter.AllEntries | QDir.Filter.NoDotAndDotDot
         if self.settings.values["show_hidden_files"]:
             filters |= QDir.Filter.Hidden
+        if key == "restore_session" and not value:
+            clear_session(self.settings.backend)
         self.sidebar.model.setFilter(filters)
 
     def choose_file(self) -> None:
@@ -218,6 +278,14 @@ class MainWindow(QMainWindow):
         if editor is not None:
             self.save_editor(editor)
 
+    def save_file_as(self) -> None:
+        editor = self.tabs.currentWidget()
+        if editor is not None:
+            self.save_editor_as(editor)
+
+    def save_editor_as(self, editor) -> bool:
+        return self.save_editor(editor, save_as=True)
+
     def auto_save(self, editor) -> None:
         self.save_editor(editor, automatic=True)
 
@@ -227,12 +295,29 @@ class MainWindow(QMainWindow):
         else:
             QMessageBox.warning(self, "Unable to save file", message)
 
-    def save_editor(self, editor, automatic=False, default_suffix="") -> bool:
+    def save_editor(self, editor, automatic=False, default_suffix="", save_as=False) -> bool:
         file = editor.file
         if automatic and (file is None or not editor.document().isModified()):
             return False
-        if file:
+        if save_as or file is None:
+            suggestion = file.path if file else Path(self.sidebar.model.rootPath()) / (editor.name + default_suffix)
+            name, _ = QFileDialog.getSaveFileName(
+                self, "Save As" if save_as else "Save file", str(suggestion),
+            )
+            if not name:
+                return False
+            try:
+                path = Path(name).resolve()
+            except (OSError, ValueError) as error:
+                self.save_error(str(error), False)
+                return False
+            index = self.tabs.find_file(path)
+            if index >= 0 and self.tabs.widget(index) is not editor:
+                self.save_error("This file is already open in another tab. Choose a different name or switch to that tab.", False)
+                return False
+        else:
             path = file.path
+        if file and path == file.path:
             try:
                 current_data = path.read_bytes()
             except OSError as error:
@@ -252,16 +337,6 @@ class MainWindow(QMainWindow):
                 )
                 if answer != QMessageBox.StandardButton.Yes:
                     return False
-        else:
-            name, _ = QFileDialog.getSaveFileName(
-                self, "Save file", str(Path(self.sidebar.model.rootPath()) / (editor.name + default_suffix)),
-            )
-            if not name:
-                return False
-            path = Path(name).resolve()
-            if self.tabs.find_file(path) >= 0:
-                self.save_error("This file is already open in another tab.", False)
-                return False
         encoding = file.encoding if file else "utf-8"
         newline = file.newline if file else self.settings.values["default_newline"]
         text = editor.text()
@@ -374,6 +449,11 @@ class MainWindow(QMainWindow):
             if answer != QMessageBox.StandardButton.Yes:
                 event.ignore()
                 return
+        if self.settings.values["restore_session"]:
+            save_session(self.settings.backend, self.sidebar.model.rootPath(), self.tabs)
+        else:
+            clear_session(self.settings.backend)
+        self._restore_timer.stop()
         self.packages_view.shutdown()
         self.run_panel.shutdown()
         for index in range(self.tabs.count()):

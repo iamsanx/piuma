@@ -18,9 +18,9 @@ A working checklist for the next releases. Items below are planned work, not fea
 
 ## P0 — Protect work and finish the basics
 
-- [ ] Offer **Save / Discard / Cancel** when closing a modified document or the application.
-- [ ] Add **Save As**, including extension changes and duplicate-tab handling.
-- [ ] Restore the previous workspace, open files and cursor positions.
+- [x] Offer **Save / Discard / Cancel** when closing a modified document or the application.
+- [x] Add **Save As**, including extension changes and duplicate-tab handling.
+- [x] Restore the previous workspace, open files and cursor positions.
 - [ ] Recover untitled and unsaved buffers after a crash or interrupted shutdown.
 - [ ] Watch files for external changes and offer reload or comparison.
 - [ ] Define how mixed line endings are handled instead of silently normalizing them to the first detected style.

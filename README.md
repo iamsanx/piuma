@@ -7,7 +7,7 @@
 [![Version](https://img.shields.io/badge/version-1.0.0_beta-B2A5D3?style=flat-square&labelColor=24212B)](#project-status)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-82B8EF?style=flat-square&logo=python&logoColor=white&labelColor=24212B)](https://www.python.org/downloads/)
 [![Qt](https://img.shields.io/badge/Qt-PySide6-80C7BB?style=flat-square&logo=qt&logoColor=white&labelColor=24212B)](https://doc.qt.io/qtforpython-6/)
-[![Tests](https://img.shields.io/badge/tests-65-E5C07B?style=flat-square&labelColor=24212B)](#development)
+[![Tests](https://img.shields.io/badge/tests-91-E5C07B?style=flat-square&labelColor=24212B)](#development)
 
 **A desktop Python editor with an integrated runner and package manager.**
 
@@ -61,7 +61,8 @@ After the initial source installation, these workflows do not require a separate
 | **Run** | Interpreter discovery, workspace virtual environments, script arguments, working-directory selection, live output, stdin and process stopping. |
 | **Packages** | PyPI lookup by exact name, installation with version constraints, upgrades, uninstallation, local distributions and requirements import/export. |
 | **Environments** | Create a workspace `.venv`, install pip when available through `ensurepip`, and share the selected interpreter between Run and Packages. |
-| **Saving** | Atomic file writes, configurable autosave, UTF BOM detection, Python encoding declarations and preservation of the file's detected encoding and line-ending style. |
+| **Saving** | Save As, Save / Discard / Cancel prompts, atomic writes, configurable autosave, encoding/BOM detection and preservation of the detected line-ending style. |
+| **Sessions** | Restore the previous workspace, saved file tabs, tab order, active file, cursor selection and scroll positions after a normal exit. |
 | **Preferences** | Font, size, wrapping, whitespace, indentation, automatic pairs, diagnostics, tabs, hidden files, autosave and run options. |
 
 ### Write → run → install
@@ -126,6 +127,7 @@ Useful references: [Python virtual environments](https://docs.python.org/3/libra
 | `Ctrl+O` | Open file |
 | `Ctrl+K`, then `Ctrl+O` | Open folder |
 | `Ctrl+S` | Save the active document |
+| `Ctrl+Shift+S` | Save As — choose a new path or extension |
 | `Ctrl+W` | Close the active file |
 | `Ctrl+,` | Open settings |
 | `F5` or `Ctrl+F5` | Save and run the active Python file |
@@ -150,18 +152,32 @@ Useful references: [Python virtual environments](https://docs.python.org/3/libra
 
 Piuma checks for external file changes before overwriting a file. An autosave conflict leaves the document modified and reports the conflict instead of replacing the external changes.
 
+**Save As** is available with `Ctrl+Shift+S` or from a file tab's context menu. It preserves the document encoding and updates its name, icon, highlighting, diagnostics and autosave target. A destination already open in another tab is rejected to protect that buffer.
+
+Closing a modified document offers **Save / Discard / Cancel**. Cancelling the save dialog or encountering a write error keeps the tab open. When autosave is enabled, pending changes to named files are saved before this prompt is needed.
+
+**Session restoration is enabled by default.** After a normal exit, Piuma reopens the workspace and saved file tabs in their previous order, including the active file, cursor selection and scroll positions. Missing or unreadable files are skipped with a status message. Disable **Settings → Workspace → Restore previous session** to stop storing and reopening the session.
+
+This restores saved files from disk. Discarded untitled content is not retained; crash recovery is still on the roadmap.
+
 Preferences are stored through Qt's `QSettings`. Interpreter selection and program arguments are remembered per workspace. The folder chosen as the working directory controls how relative paths are resolved when a script runs.
+
+## Recent additions
+
+- **Safer closing:** Save, Discard or Cancel, with cancelled and failed saves leaving the document open.
+- **Save As:** change paths or extensions without creating duplicate tabs or overwriting another open buffer.
+- **Session restore:** reopen the workspace and saved tabs with their previous cursor and scroll positions.
 
 ## Project status
 
 **1.0.0 Beta.** The current implementation is a Python-focused editor. Syntax highlighting covers additional languages through Pygments; execution and diagnostics currently target Python.
 
-The output panel handles program input and output, but is not a full terminal emulator. Completion, find/replace, debugging, session recovery and image previews are still planned. Native platform testing and packaged releases also need work.
+The output panel handles program input and output, but is not a full terminal emulator. Completion, find/replace, debugging, crash recovery and image previews are still planned. Native platform testing and packaged releases also need work.
 
 ### Next up
 
 - [ ] Find/replace and workspace search.
-- [ ] Save/discard/cancel prompts, session restoration and recovery of untitled documents.
+- [ ] Crash recovery and backups for untitled and unsaved documents.
 - [ ] External-file change notifications and reload controls.
 - [ ] Code completion, go-to-definition and document formatting.
 - [ ] More package-environment tools and offline dependency workflows.
@@ -175,7 +191,7 @@ The detailed, prioritized checklist is in **[TODO.md](TODO.md)**.
 python -m unittest discover -s tests -v
 ```
 
-The suite currently contains **65 tests**, covering editing, diagnostics, fonts, saving, execution and packages. Package tests create temporary virtual environments and install small local fixture wheels; they do not install fixtures into your project interpreter. Qt tests use the offscreen backend for headless execution.
+The suite currently contains **91 tests**, covering editing, diagnostics, fonts, saving, execution and packages. Package tests create temporary virtual environments and install small local fixture wheels; they do not install fixtures into your project interpreter. Qt tests use the offscreen backend for headless execution.
 
 ```text
 piuma/
@@ -196,5 +212,9 @@ Keep reusable UI code under `gui/ui/`, visible application text in English and i
 
 <div align="center">
   <img src="assets/logos/piuma.svg" alt="" width="28" /><br />
-  <sub>Piuma · Python + Qt · 1.0.0 Beta</sub>
+  <sub>Piuma · 1.0.0 Beta</sub>
+  <br>
+  <sub><i>Because i hate using Spyder in school.</i></sub>
+  <br /><br />
+  <strong>Feel free to contribute — help us crush Spyder and get it out of classrooms for good.</strong>
 </div>

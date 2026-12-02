@@ -2,7 +2,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QFileInfo, QSize, Qt, Signal
 from PySide6.QtGui import QTextDocument
-from PySide6.QtWidgets import QMessageBox, QTabBar, QTabWidget, QWidget
+from PySide6.QtWidgets import QApplication, QMenu, QMessageBox, QTabBar, QTabWidget, QWidget
 
 from core.files import TextFile
 from gui.views.editor import PiumaEditor
@@ -33,6 +33,8 @@ class EditorTabs(QTabWidget):
     document_changed = Signal()
     auto_save_requested = Signal(object)
     diagnostics_changed = Signal()
+    save_requested = Signal(object)
+    save_as_requested = Signal(object)
 
     def __init__(self, settings=None, parent: QWidget | None = None):
         super().__init__(parent)
@@ -51,6 +53,8 @@ class EditorTabs(QTabWidget):
         self.tabBar().setDrawBase(False)
         self.tabBar().setElideMode(Qt.TextElideMode.ElideRight)
         self.currentChanged.connect(self._current_changed)
+        self.tabBar().setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.tabBar().customContextMenuRequested.connect(self._tab_menu)
 
     def find_file(self, path: str | Path) -> int:
         resolved = Path(path).resolve()
@@ -60,7 +64,7 @@ class EditorTabs(QTabWidget):
                 return index
         return -1
 
-    def add_file(self, file: TextFile | None = None) -> None:
+    def add_file(self, file: TextFile | None = None) -> FileEditor:
         if file:
             name = file.path.name
         else:
@@ -81,6 +85,26 @@ class EditorTabs(QTabWidget):
         self.apply_settings()
         self.setCurrentIndex(index)
         editor.setFocus()
+        return editor
+
+    def _tab_menu(self, position):
+        index = self.tabBar().tabAt(position)
+        editor = self.widget(index)
+        if editor is None:
+            return
+        menu = QMenu(self)
+        save = menu.addAction("Save\tCtrl+S")
+        save.triggered.connect(lambda: self.save_requested.emit(editor))
+        save_as = menu.addAction("Save As...\tCtrl+Shift+S")
+        save_as.triggered.connect(lambda: self.save_as_requested.emit(editor))
+        if editor.file:
+            copy_path = menu.addAction("Copy file path")
+            copy_path.triggered.connect(lambda: QApplication.clipboard().setText(str(editor.file.path)))
+        menu.addSeparator()
+        close = menu.addAction("Close\tCtrl+W")
+        close.triggered.connect(lambda: self.close_tab(self.indexOf(editor)))
+        menu.exec(self.tabBar().mapToGlobal(position))
+        menu.deleteLater()
 
     def update_file_icon(self, editor: FileEditor) -> None:
         path = editor.file.path if editor.file else editor.name
@@ -120,10 +144,13 @@ class EditorTabs(QTabWidget):
         answer = QMessageBox.warning(
             self,
             "Unsaved changes",
-            f"Discard changes to {editor.name}?",
-            QMessageBox.StandardButton.Discard | QMessageBox.StandardButton.Cancel,
-            QMessageBox.StandardButton.Cancel,
+            f"Save changes to {editor.name} before closing?",
+            QMessageBox.StandardButton.Save | QMessageBox.StandardButton.Discard | QMessageBox.StandardButton.Cancel,
+            QMessageBox.StandardButton.Save,
         )
+        if answer == QMessageBox.StandardButton.Save:
+            self.save_requested.emit(editor)
+            return editor.file is not None and not editor.document().isModified()
         return answer == QMessageBox.StandardButton.Discard
 
     def close_tab(self, index: int) -> None:

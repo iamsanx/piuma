@@ -81,6 +81,7 @@ class SettingsView(QWidget):
         self.choice(section, "run_working_directory", "Working directory", "Choose where relative file paths are resolved when running Python.", [("Workspace folder", "workspace"), ("Script folder", "script")])
 
         section = self.section("Workspace")
+        self.toggle(section, "restore_session", "Restore previous session", "Reopen the workspace, saved file tabs and cursor positions after a normal exit.")
         self.toggle(section, "show_hidden_files", "Show hidden files", "Include hidden files and folders in the explorer.")
         self.toggle(section, "compact_tabs", "Compact tabs", "Use a smaller tab bar to leave more room for code.")
         self.toggle(section, "tab_close_buttons", "Tab close buttons", "Show a close button on every file tab. Ctrl+W always works.")
