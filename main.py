@@ -6,14 +6,12 @@ from gui.ui.styles.theme import apply_theme
 
 import sys
 
-
 class Piuma:
     def __init__(self) -> None:
         self.version = "0.0.1 Alpha"
         self.app = QApplication()
-        apply_theme(self.app)
-
         load_fonts()
+        apply_theme(self.app)
 
     def run(self) -> None:
         self.window = MainWindow(version=self.version)
