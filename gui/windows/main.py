@@ -1,31 +1,59 @@
-from PySide6.QtWidgets import QInputDialog, QMainWindow, QMessageBox, QSplitter
-from PySide6.QtGui import QIcon
+from pathlib import Path
 
-from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QFileDialog, QInputDialog, QMainWindow, QMessageBox, QSplitter, QStackedWidget, QToolButton
+from PySide6.QtGui import QAction, QIcon, QKeySequence, QTextDocument
 
-from core.files import read_text_file
+from PySide6.QtCore import QDir, QIODevice, QSaveFile, Qt
+
+from core.files import TextFile, encode_text, read_text_file
 from core.paths import logos
 from gui.ui.components.editor.tabs import EditorTabs
 from ..views.sidebar import PiumaSidebar
+from ..views.welcome import WelcomeView
+from ..views.settings import SettingsView
+from gui.ui.settings.store import Settings
 
 
 class MainWindow(QMainWindow):
-    def __init__(self, version: str) -> None:
+    def __init__(self, version: str, settings: Settings | None = None) -> None:
         super().__init__()
 
         self.setWindowTitle("Piuma")
         self.setWindowIcon(QIcon(str(logos("piuma.ico"))))
         self.resize(1280, 720)
 
+        self.settings = settings if settings is not None else Settings(self)
         self.sidebar = PiumaSidebar()
-        self.tabs = EditorTabs()
+        self.tabs = EditorTabs(self.settings)
+        self.welcome = WelcomeView()
+        self.workspace = QStackedWidget()
+        self.workspace.addWidget(self.welcome)
+        self.workspace.addWidget(self.tabs)
+        self.settings_view = SettingsView(self.settings)
+        self.workspace.addWidget(self.settings_view)
+        self.settings_view.close_requested.connect(self.close_settings)
+        self.sidebar.btn_settings.clicked.connect(self.toggle_settings)
+        self.tabs.auto_save_requested.connect(self.auto_save)
+        self.settings.changed.connect(self.apply_workspace_settings)
+        self.apply_workspace_settings()
+        self.welcome.new_file_requested.connect(self.new_file)
+        self.welcome.open_file_requested.connect(self.choose_file)
+        self.welcome.open_folder_requested.connect(self.sidebar.open_folder)
         self.sidebar.file_opened.connect(self.open_file)
         self.tabs.document_changed.connect(self._update_title)
+        self.tabs.diagnostics_changed.connect(self._update_problems)
+        self.problems_button = QToolButton()
+        self.problems_button.setObjectName("ProblemsButton")
+        self.problems_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.problems_button.setAccessibleName("Python diagnostics")
+        self.problems_button.clicked.connect(self.next_problem)
+        self.statusBar().addPermanentWidget(self.problems_button)
+        self.problems_button.hide()
         self.setWindowTitle("Piuma[*]")
 
         splitter = QSplitter(Qt.Orientation.Horizontal)
         splitter.addWidget(self.sidebar)
-        splitter.addWidget(self.tabs)
+        splitter.addWidget(self.workspace)
 
         splitter.setSizes([240, 1040])
         splitter.setStretchFactor(0, 0)
@@ -34,9 +62,187 @@ class MainWindow(QMainWindow):
 
         self.setCentralWidget(splitter)
 
+        for key, callback in (
+            (QKeySequence(QKeySequence.StandardKey.New), self.new_file),
+            (QKeySequence(QKeySequence.StandardKey.Open), self.choose_file),
+            (QKeySequence(QKeySequence.StandardKey.Save), self.save_file),
+            (QKeySequence(QKeySequence.StandardKey.Close), self.close_file),
+            (QKeySequence("Ctrl+K, Ctrl+O"), self.sidebar.open_folder),
+            (QKeySequence("Ctrl+,"), self.open_settings),
+            (QKeySequence("F8"), self.next_problem),
+            (QKeySequence("Shift+F8"), self.previous_problem),
+        ):
+            action = QAction(self)
+            action.setShortcut(key)
+            action.triggered.connect(callback)
+            self.addAction(action)
+
+    def _update_problems(self) -> None:
+        editor = self.tabs.currentWidget()
+        if editor is None or not editor.diagnostics.enabled or not editor.diagnostics.supports_file():
+            self.problems_button.hide()
+            return
+        self.problems_button.show()
+        diagnostics = editor.diagnostics
+        self.problems_button.setEnabled(diagnostics.state == "ready" and bool(diagnostics.diagnostics))
+        if diagnostics.state == "checking":
+            text = "Checking Python..."
+        elif diagnostics.state == "failed":
+            text = "Python diagnostics unavailable"
+        else:
+            errors = sum(item.severity == "error" for item in diagnostics.diagnostics)
+            warnings = len(diagnostics.diagnostics) - errors
+            parts = []
+            if errors:
+                parts.append(f"{errors} error" + ("s" if errors != 1 else ""))
+            if warnings:
+                parts.append(f"{warnings} warning" + ("s" if warnings != 1 else ""))
+            text = " · ".join(parts) or "No problems"
+        self.problems_button.setText(text)
+        self.problems_button.setToolTip(diagnostics.error or "Python diagnostics · F8: next problem · Shift+F8: previous problem")
+
+    def next_problem(self) -> None:
+        editor = self.tabs.currentWidget()
+        if editor:
+            self.close_settings()
+            editor.diagnostics.next_problem()
+
+    def previous_problem(self) -> None:
+        editor = self.tabs.currentWidget()
+        if editor:
+            self.close_settings()
+            editor.diagnostics.next_problem(backwards=True)
+
+    def new_file(self) -> None:
+        self.close_settings()
+        self.tabs.add_file()
+
+    def open_settings(self) -> None:
+        self.workspace.setCurrentWidget(self.settings_view)
+        self.sidebar.btn_settings.setChecked(True)
+        self._update_title()
+        self.settings_view.search.setFocus()
+
+    def close_settings(self) -> None:
+        self.sidebar.btn_settings.setChecked(False)
+        self.workspace.setCurrentWidget(self.tabs if self.tabs.count() else self.welcome)
+        self._update_title()
+        if self.tabs.currentWidget():
+            self.tabs.currentWidget().setFocus()
+
+    def toggle_settings(self) -> None:
+        if self.sidebar.btn_settings.isChecked():
+            self.open_settings()
+        else:
+            self.close_settings()
+
+    def apply_workspace_settings(self, key=None, value=None) -> None:
+        filters = QDir.Filter.AllEntries | QDir.Filter.NoDotAndDotDot
+        if self.settings.values["show_hidden_files"]:
+            filters |= QDir.Filter.Hidden
+        self.sidebar.model.setFilter(filters)
+
+    def choose_file(self) -> None:
+        path, _ = QFileDialog.getOpenFileName(
+            self, "Open file", self.sidebar.model.rootPath(),
+        )
+        if path:
+            self.open_file(path)
+
+    def close_file(self) -> None:
+        if self.workspace.currentWidget() is self.settings_view:
+            self.close_settings()
+            return
+        self.tabs.close_tab(self.tabs.currentIndex())
+
+    def save_file(self) -> None:
+        editor = self.tabs.currentWidget()
+        if editor is not None:
+            self.save_editor(editor)
+
+    def auto_save(self, editor) -> None:
+        self.save_editor(editor, automatic=True)
+
+    def save_error(self, message: str, automatic: bool) -> None:
+        if automatic:
+            self.statusBar().showMessage(f"Auto save failed: {message}")
+        else:
+            QMessageBox.warning(self, "Unable to save file", message)
+
+    def save_editor(self, editor, automatic=False) -> bool:
+        file = editor.file
+        if automatic and (file is None or not editor.document().isModified()):
+            return False
+        if file:
+            path = file.path
+            try:
+                current_data = path.read_bytes()
+            except OSError as error:
+                if automatic:
+                    self.save_error(str(error), True)
+                    return False
+                current_data = None
+            if file.disk_data is not None and current_data is not None and current_data != file.disk_data:
+                if automatic:
+                    self.save_error(f"{path.name} changed on disk. Save manually to resolve the conflict.", True)
+                    return False
+                answer = QMessageBox.warning(
+                    self, "File changed on disk",
+                    f"{path.name} has changed outside Piuma. Overwrite it?",
+                    QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel,
+                    QMessageBox.StandardButton.Cancel,
+                )
+                if answer != QMessageBox.StandardButton.Yes:
+                    return False
+        else:
+            name, _ = QFileDialog.getSaveFileName(
+                self, "Save file", str(Path(self.sidebar.model.rootPath()) / editor.name),
+            )
+            if not name:
+                return False
+            path = Path(name).resolve()
+            if self.tabs.find_file(path) >= 0:
+                self.save_error("This file is already open in another tab.", False)
+                return False
+        encoding = file.encoding if file else "utf-8"
+        newline = file.newline if file else self.settings.values["default_newline"]
+        text = editor.text()
+        try:
+            data = encode_text(text, encoding, newline, file.disk_data if file else None)
+        except (UnicodeError, LookupError) as error:
+            self.save_error(str(error), automatic)
+            return False
+        output = QSaveFile(str(path))
+        if not output.open(QIODevice.OpenModeFlag.WriteOnly):
+            self.save_error(output.errorString(), automatic)
+            return False
+        if output.write(data) != len(data):
+            message = output.errorString()
+            output.cancelWriting()
+            self.save_error(message, automatic)
+            return False
+        if not output.commit():
+            self.save_error(output.errorString(), automatic)
+            return False
+        editor.file = TextFile(path, text, encoding, newline, data)
+        editor.name = path.name
+        editor.document().setMetaInformation(QTextDocument.MetaInformation.DocumentUrl, str(path))
+        if not file or file.path != path:
+            editor.highlighter.set_path(path)
+            editor.diagnostics.set_path(path)
+        index = self.tabs.indexOf(editor)
+        self.tabs.setTabText(index, editor.name)
+        self.tabs.update_file_icon(editor)
+        self.tabs.setTabToolTip(index, str(path))
+        editor.document().setModified(False)
+        self.statusBar().showMessage(f"Saved {path.name}", 2500)
+        self._update_title()
+        return True
+
     def open_file(self, path: str) -> None:
         index = self.tabs.find_file(path)
         if index >= 0:
+            self.close_settings()
             self.tabs.setCurrentIndex(index)
             self.tabs.currentWidget().setFocus()
             return
@@ -49,31 +255,42 @@ class MainWindow(QMainWindow):
             except (UnicodeError, LookupError):
                 encoding, accepted = QInputDialog.getText(
                     self,
-                    "Encodage du fichier",
-                    "Impossible de décoder le fichier. Encodage à utiliser :",
+                    "File encoding",
+                    "Unable to decode this file. Enter the encoding to use:",
                     text=encoding or "windows-1252",
                 )
                 if not accepted or not encoding.strip():
                     return
                 encoding = encoding.strip()
             except (OSError, ValueError) as error:
-                QMessageBox.warning(self, "Ouverture impossible", str(error))
+                QMessageBox.warning(self, "Unable to open file", str(error))
                 return
 
+        self.close_settings()
         self.tabs.add_file(file)
 
     def _update_title(self) -> None:
+        self._update_problems()
+        if self.workspace.currentWidget() is self.settings_view:
+            self.setWindowTitle("Settings | Piuma")
+            self.setWindowModified(False)
+            return
         editor = self.tabs.currentWidget()
+        self.workspace.setCurrentWidget(self.tabs if editor else self.welcome)
         if editor is None:
             self.setWindowTitle("Piuma[*]")
             self.setWindowModified(False)
             return
-        self.setWindowTitle(f"{editor.file.path.name}[*] | Piuma")
+        self.setWindowTitle(f"{editor.name}[*] | Piuma")
         self.setWindowModified(editor.document().isModified())
 
     def closeEvent(self, event) -> None:
         for index in range(self.tabs.count()):
-            if not self.tabs.confirm_close(self.tabs.widget(index)):
+            editor = self.tabs.widget(index)
+            editor.auto_save.save()
+            if not self.tabs.confirm_close(editor):
                 event.ignore()
                 return
+        for index in range(self.tabs.count()):
+            self.tabs.widget(index).diagnostics.stop()
         event.accept()

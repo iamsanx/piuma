@@ -27,6 +27,14 @@
     padding: 16px 14px;
 }
 
+#ExplorerFolder {
+    background: transparent;
+    color: #C5C5CE;
+    font-family: "Segoe UI", "DejaVu Sans", sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+}
+
 #Explorer QTreeView {
     background-color: transparent;
     color: #C5C5CE;
@@ -113,13 +121,13 @@ QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {
     background: #1C1C1F;
     color: #92929E;
     height: 32px;
-    padding: 0 10px 0 12px;
+    padding: 0 16px;
     margin: 0;
     border: none;
     border-right: 1px solid #2B2B30;
     border-top: 1px solid transparent;
     border-bottom: 1px solid #2B2B30;
-    min-width: 64px;
+    min-width: 84px;
     max-width: 200px;
 }
 
@@ -149,4 +157,205 @@ QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {
 
 #TabCloseButton:pressed {
     background: #45414F;
+}
+
+#WelcomeView {
+    background: #18181B;
+    font-family: "Segoe UI", "DejaVu Sans", sans-serif;
+}
+
+#WelcomePanel, #WelcomePanel QLabel {
+    background: transparent;
+    border: none;
+}
+
+#WelcomeTitle {
+    color: #E4E4E7;
+    font-size: 42px;
+    font-weight: 400;
+}
+
+#WelcomeSubtitle {
+    color: #92929E;
+    font-size: 14px;
+}
+
+#WelcomeAction {
+    background: #1E1E23;
+    border: 1px solid #2B2B33;
+    border-radius: 8px;
+    text-align: left;
+}
+
+#WelcomeAction:hover, #WelcomeAction:focus {
+    background: #282430;
+    border-color: #675A80;
+}
+
+#WelcomeAction:pressed {
+    background: #302A3B;
+    border-color: #B2A5D3;
+}
+
+#WelcomeActionText {
+    color: #D8D5E0;
+    font-size: 13px;
+}
+
+#WelcomeShortcut {
+    color: #83808F;
+    font-family: "Segoe UI", "DejaVu Sans", sans-serif;
+    font-size: 11px;
+}
+
+#SettingsView, #SettingsContent, #SettingsView QScrollArea {
+    background: #18181B;
+    color: #CED4DF;
+    border: none;
+    font-family: "Segoe UI", "DejaVu Sans", sans-serif;
+}
+
+#SettingsView QLabel {
+    background: transparent;
+    border: none;
+}
+
+#SettingsTitle {
+    color: #E4E4E7;
+    font-size: 30px;
+    font-weight: 400;
+}
+
+#SettingsSubtitle {
+    color: #92929E;
+    font-size: 12px;
+}
+
+#SettingsSection {
+    color: #B2A5D3;
+    font-size: 11px;
+    font-weight: 600;
+    padding-top: 24px;
+    padding-bottom: 8px;
+}
+
+#SettingRow {
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid #25252D;
+}
+
+#SettingName {
+    color: #D8D5E0;
+    font-size: 13px;
+}
+
+#SettingDescription {
+    color: #8B8B9A;
+    font-size: 11px;
+}
+
+#SettingsView QLineEdit, #SettingsView QSpinBox, #SettingsView QComboBox {
+    background: #212126;
+    color: #CED4DF;
+    border: 1px solid #34343E;
+    border-radius: 6px;
+    padding: 7px 10px;
+    min-height: 18px;
+    selection-background-color: #51425E;
+    selection-color: #FFFFFF;
+    font-size: 12px;
+}
+
+#SettingsView QLineEdit:focus, #SettingsView QSpinBox:focus, #SettingsView QComboBox:focus {
+    border-color: #A49BC7;
+}
+
+#SettingsView QSpinBox:disabled {
+    color: #646471;
+    background: #1C1C20;
+    border-color: #29292F;
+}
+
+#SettingsView QComboBox {
+    padding-right: 28px;
+}
+
+#SettingsView QComboBox::drop-down {
+    border: none;
+    width: 26px;
+}
+
+#SettingsView QComboBox::down-arrow {
+    image: url("__ICONS__/chevron-down.svg");
+    width: 12px;
+    height: 12px;
+}
+
+#SettingsView QComboBox QAbstractItemView {
+    background: #24242B;
+    color: #CED4DF;
+    border: 1px solid #3B3B46;
+    outline: none;
+    selection-background-color: #3D344D;
+    selection-color: #E4E4E7;
+    padding: 4px;
+}
+
+#SettingsBack, #SettingsReset {
+    background: transparent;
+    color: #B2A5D3;
+    border: 1px solid #3B3547;
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 12px;
+}
+
+#SettingsBack:hover, #SettingsReset:hover, #SettingsBack:focus, #SettingsReset:focus {
+    background: #282430;
+    border-color: #A49BC7;
+}
+
+#SettingsEmpty {
+    color: #92929E;
+    font-size: 13px;
+    padding: 24px 0;
+}
+
+#EditorTabs QTabBar[compact="true"]::tab {
+    height: 26px;
+    padding: 0 10px;
+}
+
+QStatusBar {
+    background: #1C1C1F;
+    color: #A1A1AA;
+    border-top: 1px solid #2B2B30;
+    font-size: 11px;
+}
+
+QStatusBar::item {
+    border: none;
+}
+
+QToolTip {
+    background: #25212E;
+    color: #E4E4E7;
+    border: 1px solid #4C425D;
+    padding: 8px;
+    font-size: 12px;
+}
+
+#ProblemsButton {
+    background: transparent;
+    color: #A1A1AA;
+    border: none;
+    border-radius: 3px;
+    padding: 2px 8px;
+    font-size: 11px;
+}
+
+#ProblemsButton:hover {
+    background: #302C39;
+    color: #D5C9F0;
 }

@@ -1,26 +1,47 @@
 from pathlib import Path
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QFileInfo, QSize, Qt, Signal
+from PySide6.QtGui import QTextDocument
 from PySide6.QtWidgets import QMessageBox, QTabBar, QTabWidget, QWidget
 
 from core.files import TextFile
 from gui.views.editor import PiumaEditor
 from gui.ui.components.buttons.close import CloseButton
+from gui.ui.highlighting.highlighter import SyntaxHighlighter
+from gui.ui.components.editor.autosave import AutoSave
+from gui.ui.settings.store import DEFAULTS
+from gui.ui.diagnostics.python import PythonDiagnostics
+from gui.ui.icons.files import PiumaFileIconProvider
 
 
 class FileEditor(PiumaEditor):
-    def __init__(self, file: TextFile, parent: QWidget | None = None):
+    def __init__(self, file: TextFile | None, name: str, parent: QWidget | None = None):
         super().__init__(parent)
         self.file = file
-        self.set_text(file.text)
+        self.name = name
+        self.document().setMetaInformation(
+            QTextDocument.MetaInformation.DocumentUrl, str(file.path) if file else "",
+        )
+        self.set_text(file.text if file else "")
         self.document().setModified(False)
+        self.highlighter = SyntaxHighlighter(self.document(), file.path if file else name)
+        self.auto_save = AutoSave(self)
+        self.diagnostics = PythonDiagnostics(self, file.path if file else name)
 
 
 class EditorTabs(QTabWidget):
     document_changed = Signal()
+    auto_save_requested = Signal(object)
+    diagnostics_changed = Signal()
 
-    def __init__(self, parent: QWidget | None = None):
+    def __init__(self, settings=None, parent: QWidget | None = None):
         super().__init__(parent)
+        self.settings = settings
+        if settings is not None:
+            settings.changed.connect(self.apply_settings)
+        self._untitled_count = 0
+        self.icon_provider = PiumaFileIconProvider()
+        self.setIconSize(QSize(16, 16))
         self.setObjectName("EditorTabs")
         self.setDocumentMode(True)
         self.setTabsClosable(False)
@@ -34,28 +55,58 @@ class EditorTabs(QTabWidget):
     def find_file(self, path: str | Path) -> int:
         resolved = Path(path).resolve()
         for index in range(self.count()):
-            if self.widget(index).file.path == resolved:
+            file = self.widget(index).file
+            if file and file.path == resolved:
                 return index
         return -1
 
-    def add_file(self, file: TextFile) -> None:
-        editor = FileEditor(file)
-        index = self.addTab(editor, file.path.name)
-        self.setTabToolTip(index, str(file.path))
+    def add_file(self, file: TextFile | None = None) -> None:
+        if file:
+            name = file.path.name
+        else:
+            self._untitled_count += 1
+            name = f"Untitled-{self._untitled_count}"
+        editor = FileEditor(file, name)
+        index = self.addTab(editor, name)
+        self.update_file_icon(editor)
+        self.setTabToolTip(index, str(file.path) if file else name)
         close_button = CloseButton(self.tabBar())
         close_button.clicked.connect(lambda: self.close_tab(self.indexOf(editor)))
         self.tabBar().setTabButton(index, QTabBar.ButtonPosition.RightSide, close_button)
         editor.document().modificationChanged.connect(
             lambda modified: self._modified(editor, modified)
         )
+        editor.auto_save.save_requested.connect(self.auto_save_requested.emit)
+        editor.diagnostics.changed.connect(self.diagnostics_changed.emit)
+        self.apply_settings()
         self.setCurrentIndex(index)
         editor.setFocus()
+
+    def update_file_icon(self, editor: FileEditor) -> None:
+        path = editor.file.path if editor.file else editor.name
+        self.setTabIcon(self.indexOf(editor), self.icon_provider.icon(QFileInfo(str(path))))
+
+    def apply_settings(self, key=None, value=None) -> None:
+        values = self.settings.values if self.settings is not None else DEFAULTS
+        self.tabBar().setProperty("compact", values["compact_tabs"])
+        self.tabBar().style().unpolish(self.tabBar())
+        self.tabBar().style().polish(self.tabBar())
+        for index in range(self.count()):
+            editor = self.widget(index)
+            editor.apply_settings(values)
+            editor.highlighter.set_enabled(values["syntax_highlighting"])
+            editor.auto_save.configure(values)
+            editor.diagnostics.set_enabled(values["python_diagnostics"])
+            button = self.tabBar().tabButton(index, QTabBar.ButtonPosition.RightSide)
+            if button:
+                button.setVisible(values["tab_close_buttons"])
+        self.tabBar().updateGeometry()
 
     def _modified(self, editor: FileEditor, modified: bool) -> None:
         index = self.indexOf(editor)
         if index < 0:
             return
-        self.setTabText(index, editor.file.path.name + (" •" if modified else ""))
+        self.setTabText(index, editor.name + (" •" if modified else ""))
         self.document_changed.emit()
 
     def _current_changed(self, index: int) -> None:
@@ -68,8 +119,8 @@ class EditorTabs(QTabWidget):
             return True
         answer = QMessageBox.warning(
             self,
-            "Modifications non enregistrées",
-            f"Abandonner les modifications de {editor.file.path.name} ?",
+            "Unsaved changes",
+            f"Discard changes to {editor.name}?",
             QMessageBox.StandardButton.Discard | QMessageBox.StandardButton.Cancel,
             QMessageBox.StandardButton.Cancel,
         )
@@ -77,7 +128,12 @@ class EditorTabs(QTabWidget):
 
     def close_tab(self, index: int) -> None:
         editor = self.widget(index)
-        if editor is None or not self.confirm_close(editor):
+        if editor is None:
             return
+        editor.auto_save.save()
+        if not self.confirm_close(editor):
+            return
+        editor.auto_save.timer.stop()
+        editor.diagnostics.stop()
         self.removeTab(index)
         editor.deleteLater()

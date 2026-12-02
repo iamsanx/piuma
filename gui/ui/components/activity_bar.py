@@ -14,7 +14,7 @@ class ActivityBar(QWidget):
         self.explorer.setChecked(True)
         self.folder = IconButton("folder-open.svg", "Open folder")
         self.settings = IconButton("settings.svg", "Settings")
-        self.settings.setEnabled(False)
+        self.settings.setCheckable(True)
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(4, 8, 4, 8)
