@@ -8,7 +8,7 @@ import sys
 
 class Piuma:
     def __init__(self) -> None:
-        self.version = "0.0.1 Alpha"
+        self.version = "1.0.0 Beta"
         self.app = QApplication()
         load_fonts()
         apply_theme(self.app)
