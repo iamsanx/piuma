@@ -1,0 +1,25 @@
+from PySide6.QtWidgets import QVBoxLayout, QWidget
+
+from .buttons.icon import IconButton
+
+
+class ActivityBar(QWidget):
+    def __init__(self, parent: QWidget | None = None):
+        super().__init__(parent)
+        self.setObjectName("ActivityBar")
+        self.setFixedWidth(44)
+
+        self.explorer = IconButton("files.svg", "Explorer")
+        self.explorer.setCheckable(True)
+        self.explorer.setChecked(True)
+        self.folder = IconButton("folder-open.svg", "Open folder")
+        self.settings = IconButton("settings.svg", "Settings")
+        self.settings.setEnabled(False)
+
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(4, 8, 4, 8)
+        layout.setSpacing(4)
+        layout.addWidget(self.explorer)
+        layout.addWidget(self.folder)
+        layout.addStretch()
+        layout.addWidget(self.settings)

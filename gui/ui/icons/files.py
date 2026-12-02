@@ -1,8 +1,7 @@
-"""Application-owned file icons, independent of platform shell themes."""
 from PySide6.QtCore import QFileInfo
 from PySide6.QtWidgets import QFileIconProvider
 
-from core.icons import load_icon
+from gui.ui.icons.svg import load_icon
 
 
 class PiumaFileIconProvider(QFileIconProvider):
