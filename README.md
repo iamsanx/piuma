@@ -1,0 +1,200 @@
+<div align="center">
+
+<img src="docs/assets/banner.svg" alt="Piuma — write Python, run it, and install what you need." width="100%" />
+
+<br />
+
+[![Version](https://img.shields.io/badge/version-1.0.0_beta-B2A5D3?style=flat-square&labelColor=24212B)](#project-status)
+[![Python](https://img.shields.io/badge/Python-3.10%2B-82B8EF?style=flat-square&logo=python&logoColor=white&labelColor=24212B)](https://www.python.org/downloads/)
+[![Qt](https://img.shields.io/badge/Qt-PySide6-80C7BB?style=flat-square&logo=qt&logoColor=white&labelColor=24212B)](https://doc.qt.io/qtforpython-6/)
+[![Tests](https://img.shields.io/badge/tests-65-E5C07B?style=flat-square&labelColor=24212B)](#development)
+
+**A desktop Python editor with an integrated runner and package manager.**
+
+[Get started](#get-started) · [Screenshots](#screenshots) · [Features](#features) · [Shortcuts](#keyboard-shortcuts) · [Roadmap](TODO.md)
+
+</div>
+
+<br />
+
+![Piuma editor with syntax highlighting, file tabs and a completed Python run](docs/screenshots/editor.png)
+
+Piuma brings the editor, Python execution and dependency management into one window. Write a script, press **F5**, answer `input()` prompts in the output panel, and install missing packages from the sidebar.
+
+After the initial source installation, these workflows do not require a separate terminal window.
+
+## Screenshots
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/diagnostics.png"><img src="docs/screenshots/diagnostics.png" alt="An undefined Python name highlighted with a red line background and an inline error message" width="100%" /></a>
+      <br /><strong>Errors where you write.</strong><br />Inline messages, line highlights and full details on hover.
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/packages.png"><img src="docs/screenshots/packages.png" alt="The package manager showing requests from PyPI, the installed package list and a real installation log" width="100%" /></a>
+      <br /><strong>Dependencies without the terminal.</strong><br />Find, install and manage packages in the Python environment used by Run.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/settings.png"><img src="docs/screenshots/settings.png" alt="Piuma settings with autosave, font and editor preferences" width="100%" /></a>
+      <br /><strong>Your editor settings.</strong><br />Searchable preferences that apply immediately and persist between launches.
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/welcome.png"><img src="docs/screenshots/welcome.png" alt="The Piuma welcome screen with new file, open file and open folder actions" width="100%" /></a>
+      <br /><strong>A place to start.</strong><br />Create a file, open an existing one or choose a project folder.
+    </td>
+  </tr>
+</table>
+
+<sub>Real application captures from a demonstration workspace. Click an image to open it at full size.</sub>
+
+## Features
+
+| Area | Available now |
+| :--- | :--- |
+| **Editor** | Single-click file opening, movable tabs, custom SVG file icons, line numbers and an active-line highlight. |
+| **Syntax highlighting** | Pygments language detection and a dark palette, with whole-document tokenization to preserve multiline strings and comments. |
+| **Editing tools** | Automatic bracket and quote pairs, selection wrapping, indentation, line duplication, line movement and comment toggling for supported file types. |
+| **Python diagnostics** | Ruff checks for undefined names, syntax errors and common mistakes. Errors appear in the gutter, under the code and beside the affected line. |
+| **Run** | Interpreter discovery, workspace virtual environments, script arguments, working-directory selection, live output, stdin and process stopping. |
+| **Packages** | PyPI lookup by exact name, installation with version constraints, upgrades, uninstallation, local distributions and requirements import/export. |
+| **Environments** | Create a workspace `.venv`, install pip when available through `ensurepip`, and share the selected interpreter between Run and Packages. |
+| **Saving** | Atomic file writes, configurable autosave, UTF BOM detection, Python encoding declarations and preservation of the file's detected encoding and line-ending style. |
+| **Preferences** | Font, size, wrapping, whitespace, indentation, automatic pairs, diagnostics, tabs, hidden files, autosave and run options. |
+
+### Write → run → install
+
+1. **Open a folder** from the welcome screen or sidebar.
+2. **Open a Python file** or create a new document with `Ctrl+N`.
+3. **Choose an interpreter** in the run bar. Project `.venv`, `venv` and `env` folders are detected.
+4. **Press F5.** Piuma saves the active document before running it. New documents ask for a file location first.
+5. **Use Packages** if a dependency is missing. Enter a requirement such as `requests`, `requests==2.32.3` or `numpy>=1.26,<3`, then choose **Install**.
+
+The output panel shows stdout and stderr, the exit state and elapsed time. Its input field supports programs that call `input()`. Use **Ctrl+click** on a traceback location to open the corresponding file and line.
+
+For a project-specific environment, open **Packages → Create .venv**. Piuma creates it in the current workspace and switches the runner and package manager to its Python interpreter.
+
+## Get started
+
+### Requirements
+
+- **Python 3.10 or newer**, with pip and virtual-environment support.
+- A desktop environment capable of running Qt applications.
+- Internet access for the initial dependencies and PyPI downloads. Local package files can also be installed from the GUI.
+
+From the project directory:
+
+**Windows — PowerShell or Command Prompt**
+
+```powershell
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe main.py
+```
+
+**Linux / macOS**
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python main.py
+```
+
+These commands use the virtual environment directly; activation is optional.
+
+<details>
+<summary><strong>Setup and troubleshooting</strong></summary>
+
+- **Python diagnostics unavailable:** install `requirements.txt` using the Python that launches Piuma. Ruff is required for diagnostics.
+- **A package installs but cannot be imported:** check the interpreter selection. Packages and Run should point to the same Python environment.
+- **The base Python installation is not writable:** create a workspace `.venv`, or use **Install for current user** when the selected interpreter supports it.
+- **PyPI lookup fails:** the direct **Install** action is independent of the package-information lookup. Pip still uses its configured package index and network settings.
+- **No internet connection:** use **Packages → From file** for a local distribution or requirements file. Dependencies that are not already available may still require an index or additional local files.
+- **Qt cannot initialize its platform plugin:** check the native Qt dependencies for your operating system in the [Qt for Python setup documentation](https://doc.qt.io/qtforpython-6/gettingstarted.html).
+
+Useful references: [Python virtual environments](https://docs.python.org/3/library/venv.html) · [pip setup](https://pip.pypa.io/en/stable/getting-started/).
+
+</details>
+
+## Keyboard shortcuts
+
+| Shortcut | Action |
+| :--- | :--- |
+| `Ctrl+N` | New file |
+| `Ctrl+O` | Open file |
+| `Ctrl+K`, then `Ctrl+O` | Open folder |
+| `Ctrl+S` | Save the active document |
+| `Ctrl+W` | Close the active file |
+| `Ctrl+,` | Open settings |
+| `F5` or `Ctrl+F5` | Save and run the active Python file |
+| `Shift+F5` | Stop the running program |
+| `Ctrl+J` | Toggle the output panel |
+| `F8` / `Shift+F8` | Next / previous diagnostic |
+| `Tab` / `Shift+Tab` | Indent / unindent |
+| `Alt+↑` / `Alt+↓` | Move the current line or selected lines |
+| `Shift+Alt+↑` / `Shift+Alt+↓` | Duplicate lines |
+| `Ctrl+/` | Toggle line comments |
+| `Ctrl+:` | Alternate comment shortcut for AZERTY layouts |
+| `Ctrl+Shift+K` | Delete the current line or selected lines |
+| `Ctrl+Enter` / `Ctrl+Shift+Enter` | Insert a line below / above |
+| `Home` | Toggle between the first non-whitespace character and the line start |
+| `Ctrl+D` in the program input field | Close stdin |
+
+<sub>These are the current Windows/Linux bindings. Full macOS shortcut coverage is on the roadmap.</sub>
+
+## Saving and configuration
+
+**Autosave is enabled by default**, with a one-second delay after the last edit. Change the delay or disable it in Settings. Autosave applies to named files; untitled documents require their first manual save.
+
+Piuma checks for external file changes before overwriting a file. An autosave conflict leaves the document modified and reports the conflict instead of replacing the external changes.
+
+Preferences are stored through Qt's `QSettings`. Interpreter selection and program arguments are remembered per workspace. The folder chosen as the working directory controls how relative paths are resolved when a script runs.
+
+## Project status
+
+**1.0.0 Beta.** The current implementation is a Python-focused editor. Syntax highlighting covers additional languages through Pygments; execution and diagnostics currently target Python.
+
+The output panel handles program input and output, but is not a full terminal emulator. Completion, find/replace, debugging, session recovery and image previews are still planned. Native platform testing and packaged releases also need work.
+
+### Next up
+
+- [ ] Find/replace and workspace search.
+- [ ] Save/discard/cancel prompts, session restoration and recovery of untitled documents.
+- [ ] External-file change notifications and reload controls.
+- [ ] Code completion, go-to-definition and document formatting.
+- [ ] More package-environment tools and offline dependency workflows.
+- [ ] Windows/macOS validation, release builds and CI.
+
+The detailed, prioritized checklist is in **[TODO.md](TODO.md)**.
+
+## Development
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+The suite currently contains **65 tests**, covering editing, diagnostics, fonts, saving, execution and packages. Package tests create temporary virtual environments and install small local fixture wheels; they do not install fixtures into your project interpreter. Qt tests use the offscreen backend for headless execution.
+
+```text
+piuma/
+├── main.py                 Application entry point
+├── core/                   File I/O, diagnostics, execution and package operations
+├── gui/
+│   ├── windows/            Main window and application wiring
+│   ├── views/              Editor, sidebar, welcome, settings and packages
+│   └── ui/                 Components, highlighting, diagnostics, icons and settings
+├── assets/                 SVG icons, branding, fonts and the QSS theme
+├── docs/                   README artwork and application screenshots
+└── tests/                  Qt integration and core behavior tests
+```
+
+Keep reusable UI code under `gui/ui/`, visible application text in English and icons in SVG. Changes to editing, saving or process behavior should include tests for the affected workflow. Update screenshots when the interface changes.
+
+---
+
+<div align="center">
+  <img src="assets/logos/piuma.svg" alt="" width="28" /><br />
+  <sub>Piuma · Python + Qt · 1.0.0 Beta</sub>
+</div>

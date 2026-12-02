@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="420" viewBox="0 0 1600 420" fill="none">
+  <defs>
+    <linearGradient id="background" x1="0" y1="420" x2="1600" y2="0" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#18181B"/>
+      <stop offset=".62" stop-color="#201C29"/>
+      <stop offset="1" stop-color="#332A43"/>
+    </linearGradient>
+    <linearGradient id="feather" x1="17" y1="116" x2="108" y2="12" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#8F80B3"/>
+      <stop offset="1" stop-color="#D6C6F2"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" stroke="#B2A5D3" stroke-opacity=".04"/>
+    </pattern>
+  </defs>
+  <rect x="1" y="1" width="1598" height="418" rx="24" fill="url(#background)" stroke="#453A54"/>
+  <rect x="1" y="1" width="1598" height="418" rx="24" fill="url(#grid)"/>
+  <g transform="translate(72 117) scale(1.13)">
+    <path d="M22 110C26 63 55 27 108 12C112 52 93 76 57 84L83 62C53 71 33 91 22 110Z" fill="url(#feather)"/>
+    <path d="M17 116C32.333 90 54.333 64.333 83 39" stroke="url(#feather)" stroke-width="5" stroke-linecap="round"/>
+  </g>
+  <g font-family="Inter, Segoe UI, Arial, sans-serif">
+    <text x="240" y="91" fill="#A99ABD" font-size="15" font-weight="600" letter-spacing="3">PYTHON WORKSPACE / 1.0.0 BETA</text>
+    <text x="234" y="200" fill="#F0EBF6" font-size="102" font-weight="500" letter-spacing="-4">Piuma</text>
+    <text x="240" y="253" fill="#C0B7CD" font-size="28">Write Python. Run it. Install what you need.</text>
+    <g font-size="13" font-weight="600" letter-spacing="1.5">
+      <rect x="240" y="302" width="109" height="36" rx="8" fill="#2A2434" stroke="#4A3E5D"/>
+      <text x="260" y="325" fill="#CDBFE3">EDITOR</text>
+      <rect x="361" y="302" width="116" height="36" rx="8" fill="#2A2434" stroke="#4A3E5D"/>
+      <text x="381" y="325" fill="#CDBFE3">RUNNER</text>
+      <rect x="489" y="302" width="139" height="36" rx="8" fill="#2A2434" stroke="#4A3E5D"/>
+      <text x="509" y="325" fill="#CDBFE3">PACKAGES</text>
+    </g>
+  </g>
+  <g transform="translate(1040 105)">
+    <rect width="470" height="215" rx="14" fill="#19171F" stroke="#51425F"/>
+    <path d="M0 43H470" stroke="#392F45"/>
+    <circle cx="23" cy="22" r="4" fill="#756388"/>
+    <circle cx="39" cy="22" r="4" fill="#89759D"/>
+    <circle cx="55" cy="22" r="4" fill="#AB98C4"/>
+    <text x="82" y="27" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#AFA0C4">hello.py</text>
+    <g font-family="JetBrains Mono, Consolas, monospace" font-size="22">
+      <text x="25" y="99" fill="#82B8EF">print<tspan fill="#9AA4B4">(</tspan><tspan fill="#A3C982">&quot;Hello, Piuma.&quot;</tspan><tspan fill="#9AA4B4">)</tspan></text>
+      <path d="M24 128H446" stroke="#2E2737"/>
+      <text x="25" y="164" fill="#CED4DF">Hello, Piuma.</text>
+      <text x="25" y="193" fill="#88A793" font-size="13">Finished · exit code 0</text>
+    </g>
+  </g>
+</svg>

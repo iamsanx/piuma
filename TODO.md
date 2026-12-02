@@ -1,0 +1,97 @@
+# Piuma roadmap
+
+A working checklist for the next releases. Items below are planned work, not features already available in the beta.
+
+## Already working
+
+- [x] File explorer, root-folder header and custom file icons.
+- [x] Multiple documents with movable, closable tabs.
+- [x] Syntax highlighting with multiline context.
+- [x] Automatic pairs, indentation and line-editing shortcuts.
+- [x] Python diagnostics, inline messages, hover details and gutter markers.
+- [x] Atomic saves, encoding detection and configurable autosave.
+- [x] Searchable, persistent settings.
+- [x] Python execution, stdin, live output and process stopping.
+- [x] Interpreter discovery and workspace interpreter selection.
+- [x] Package installation, upgrades, uninstallation and installed-package filtering.
+- [x] Local distributions, requirements import/export, `.venv` creation and pip bootstrap.
+
+## P0 — Protect work and finish the basics
+
+- [ ] Offer **Save / Discard / Cancel** when closing a modified document or the application.
+- [ ] Add **Save As**, including extension changes and duplicate-tab handling.
+- [ ] Restore the previous workspace, open files and cursor positions.
+- [ ] Recover untitled and unsaved buffers after a crash or interrupted shutdown.
+- [ ] Watch files for external changes and offer reload or comparison.
+- [ ] Define how mixed line endings are handled instead of silently normalizing them to the first detected style.
+- [ ] Test native Windows behavior: DirectWrite, display scaling, AZERTY/AltGr, Python discovery, user installs and process-tree cleanup.
+- [ ] Verify macOS font rendering, process stopping and keyboard behavior.
+
+## P1 — Everyday editing
+
+- [ ] Find and replace in the active file, with case, whole-word and regex options.
+- [ ] Search across a workspace and open results at the matching line.
+- [ ] Add a quick file picker and a command palette.
+- [ ] Add explorer actions for new files, new folders, rename, move and delete.
+- [ ] Detect indentation style and width from the current file.
+- [ ] Highlight matching delimiters and add indentation guides.
+- [ ] Add document formatting and optional format-on-save.
+- [ ] Integrate Python completion, signature help, go-to-definition and references through a language server.
+- [ ] Add multiple cursors and selection of the next matching occurrence.
+- [ ] Make keyboard shortcuts discoverable and configurable.
+- [ ] Add macOS-native equivalents for editor commands.
+
+## P1 — Running Python
+
+- [ ] Add a restart action that stops and reruns the same configuration.
+- [ ] Save reusable run configurations per workspace.
+- [ ] Support module execution and test-runner configurations.
+- [ ] Run selected code or a code cell without replacing the active file's normal run behavior.
+- [ ] Offer a debugger with breakpoints, stepping, stack frames and variable inspection.
+- [ ] Improve ANSI output and carriage-return handling for progress displays.
+- [ ] Add an optional PTY-backed terminal for programs that require a real terminal.
+- [ ] Make traceback locations navigable by keyboard as well as Ctrl+click.
+
+## P1 — Packages and environments
+
+- [ ] Show outdated packages and allow selected upgrades.
+- [ ] Show dependency relationships and run consistency checks.
+- [ ] Offer a wheel directory and explicit offline mode for dependency resolution.
+- [ ] Distinguish project dependencies from the complete installed-environment inventory when exporting requirements.
+- [ ] Expose package-index and proxy configuration without putting credentials in logs or project files.
+- [ ] Add environment details and a refresh/rescan action to the interpreter picker.
+- [ ] Handle package operations against Piuma's own runtime environment explicitly.
+- [ ] Keep a retriable operation history and allow installation logs to be saved.
+- [ ] Improve operation progress and explain recoverable installation failures in the UI.
+
+## P2 — Workspace and interface
+
+- [ ] Add image previews with zoom, dimensions and transparency support.
+- [ ] Add recent files and recent folders to the welcome screen.
+- [ ] Add split editors and tab pinning.
+- [ ] Offer theme and syntax-palette choices.
+- [ ] Improve keyboard navigation, focus visibility and screen-reader labels across all pages.
+- [ ] Audit small-window layouts, high-DPI screens and mixed-DPI monitor changes.
+- [ ] Benchmark large files, highlighting, diagnostics and large output streams.
+- [ ] Add workspace-specific settings where global preferences are insufficient.
+
+## Release engineering
+
+- [ ] Choose a project license and add third-party font/icon notices.
+- [ ] Add project metadata and a documented supported Python/platform matrix.
+- [ ] Centralize the application version and reuse it in release metadata and network user agents.
+- [ ] Add CI for core and Qt tests on Windows, Linux and macOS.
+- [ ] Add linting and formatting checks to CI.
+- [ ] Build and test a standalone Windows distribution.
+- [ ] Resolve external Python safely in frozen builds; never treat the Piuma executable as a Python interpreter.
+- [ ] Include Ruff, Qt plugins, fonts and SVG assets in release builds.
+- [ ] Test a clean installation, first launch and the missing-interpreter/missing-pip paths.
+- [ ] Document release packaging, versioning and screenshot updates.
+
+## Done means
+
+- The feature works through the application UI, including cancellation and failure paths.
+- Existing documents and processes remain intact when an operation fails.
+- Behavior changes have relevant tests, and existing checks still pass.
+- Labels and messages are in English.
+- Documentation and screenshots match the implemented behavior.
