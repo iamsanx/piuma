@@ -19,6 +19,7 @@ from .interpreters import InterpreterScan
 class RunPanel(QWidget):
     run_requested = Signal()
     file_requested = Signal(str, int)
+    interpreters_changed = Signal()
 
     def __init__(self, workspace, settings, folder, parent=None):
         super().__init__(parent)
@@ -27,6 +28,8 @@ class RunPanel(QWidget):
         self.target = None
         self.target_name = None
         self._scan_generation = 0
+        self.environment_busy = False
+        self.editor_tools_visible = True
         self._scan = None
         self._pending_interpreters = None
         self.runner = ScriptRunner(self)
@@ -179,6 +182,17 @@ class RunPanel(QWidget):
         self.interpreters.blockSignals(False)
         self.interpreters.setToolTip(self.interpreters.currentData() or "Choose a Python interpreter")
         self._update_controls()
+        self.interpreters_changed.emit()
+
+    def select_interpreter(self, path, label=None):
+        index = self.interpreters.findData(path)
+        self.interpreters.blockSignals(True)
+        if index < 0:
+            self.interpreters.insertItem(0, label or f"Custom Python · {Path(path).parent.name}", path)
+            index = 0
+        self.interpreters.setCurrentIndex(index)
+        self.interpreters.blockSignals(False)
+        self._interpreter_selected(index)
 
     def _interpreter_selected(self, index):
         path = self.interpreters.itemData(index)
@@ -195,6 +209,7 @@ class RunPanel(QWidget):
         self.settings.backend.sync()
         self.interpreters.setToolTip(path)
         self._update_controls()
+        self.interpreters_changed.emit()
 
     def _save_arguments(self):
         self.settings.backend.setValue(self._key("arguments"), self.arguments.text())
@@ -212,16 +227,26 @@ class RunPanel(QWidget):
         self.target_label.setToolTip(str(path) if path else name or "")
         self._update_controls()
 
+    def set_environment_busy(self, busy):
+        self.environment_busy = busy
+        self._update_controls()
+
+    def set_editor_tools_visible(self, visible):
+        self.editor_tools_visible = visible
+        if not visible:
+            self.options.hide()
+        self._update_controls()
+
     def _update_controls(self):
         supported = self.target_name is not None and (self.target is None or self.target.suffix.lower() in {".py", ".pyw"})
-        self.run_button.setEnabled(supported and bool(self.interpreters.currentData()) and not self.runner.running)
-        self.interpreters.setEnabled(not self.runner.running)
+        self.run_button.setEnabled(supported and bool(self.interpreters.currentData()) and not self.runner.running and not self.environment_busy)
+        self.interpreters.setEnabled(not self.runner.running and not self.environment_busy)
         self.arguments.setEnabled(not self.runner.running)
         self.working_directory.setEnabled(not self.runner.running)
         self.stop_button.setEnabled(self.runner.running)
         if not self.runner.running:
             self.target_label.setText(self.target_name or "")
-        self.toolbar.setVisible(self.target_name is not None or self.runner.running or not self.console.isHidden())
+        self.toolbar.setVisible(self.editor_tools_visible and (self.target_name is not None or self.runner.running or not self.console.isHidden()))
 
     def _toggle_options(self, checked):
         self.options.setVisible(checked)
@@ -233,7 +258,7 @@ class RunPanel(QWidget):
         if was_hidden:
             height = max(400, self.splitter.height())
             self.splitter.setSizes([int(height * 0.62), int(height * 0.38)])
-        self.toolbar.show()
+        self.toolbar.setVisible(self.editor_tools_visible)
 
     def toggle_output(self):
         if self.console.isHidden():
@@ -244,7 +269,7 @@ class RunPanel(QWidget):
             self._update_controls()
 
     def run_file(self, path: Path) -> bool:
-        if self.runner.running:
+        if self.runner.running or self.environment_busy:
             return False
         interpreter = self.interpreters.currentData()
         if not interpreter:

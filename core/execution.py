@@ -33,13 +33,16 @@ class ScriptRunner(QObject):
         self.timer.timeout.connect(self._poll)
 
     def start(self, interpreter: str, script: Path, cwd: Path, arguments: list[str]) -> bool:
+        return self.start_command(interpreter, ["-u", str(script), *arguments], cwd)
+
+    def start_command(self, program: str, arguments: list[str], cwd: Path) -> bool:
         if self.running:
             return False
         environment = dict(os.environ)
         environment.update(PYTHONUNBUFFERED="1", PYTHONIOENCODING="utf-8", NO_COLOR="1", TERM="dumb")
         try:
             process = subprocess.Popen(
-                [interpreter, "-u", str(script), *arguments], cwd=str(cwd), env=environment,
+                [program, *arguments], cwd=str(cwd), env=environment,
                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                 bufsize=0, start_new_session=os.name != "nt",
                 creationflags=(subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP) if os.name == "nt" else 0,

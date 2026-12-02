@@ -13,6 +13,7 @@ from ..views.welcome import WelcomeView
 from ..views.settings import SettingsView
 from gui.ui.settings.store import Settings
 from gui.ui.components.runner.panel import RunPanel
+from gui.views.packages import PackagesView
 
 
 class MainWindow(QMainWindow):
@@ -33,6 +34,10 @@ class MainWindow(QMainWindow):
         self.settings_view = SettingsView(self.settings)
         self.workspace.addWidget(self.settings_view)
         self.run_panel = RunPanel(self.workspace, self.settings, self.sidebar.model.rootPath())
+        self.packages_view = PackagesView(self.run_panel)
+        self.workspace.addWidget(self.packages_view)
+        self.packages_view.close_requested.connect(self.close_settings)
+        self.sidebar.activity_bar.packages.clicked.connect(self.toggle_packages)
         self.run_panel.run_requested.connect(self.run_file)
         self.run_panel.file_requested.connect(self.open_location)
         self.sidebar.folder_changed.connect(self.run_panel.set_workspace)
@@ -89,6 +94,9 @@ class MainWindow(QMainWindow):
     def run_file(self) -> None:
         editor = self.tabs.currentWidget()
         if editor is None or self.run_panel.runner.running:
+            return
+        if self.packages_view.manager.busy:
+            self.statusBar().showMessage("Wait for the package operation to finish before running code.", 4000)
             return
         if editor.file and editor.file.path.suffix.lower() not in {".py", ".pyw"}:
             self.statusBar().showMessage("Open a Python file to run.", 3000)
@@ -152,13 +160,28 @@ class MainWindow(QMainWindow):
         self.close_settings()
         self.tabs.add_file()
 
+    def open_packages(self) -> None:
+        self.sidebar.btn_settings.setChecked(False)
+        self.sidebar.activity_bar.packages.setChecked(True)
+        self.workspace.setCurrentWidget(self.packages_view)
+        self.packages_view.activate()
+        self._update_title()
+
+    def toggle_packages(self) -> None:
+        if self.sidebar.activity_bar.packages.isChecked():
+            self.open_packages()
+        else:
+            self.close_settings()
+
     def open_settings(self) -> None:
+        self.sidebar.activity_bar.packages.setChecked(False)
         self.workspace.setCurrentWidget(self.settings_view)
         self.sidebar.btn_settings.setChecked(True)
         self._update_title()
         self.settings_view.search.setFocus()
 
     def close_settings(self) -> None:
+        self.sidebar.activity_bar.packages.setChecked(False)
         self.sidebar.btn_settings.setChecked(False)
         self.workspace.setCurrentWidget(self.tabs if self.tabs.count() else self.welcome)
         self._update_title()
@@ -185,7 +208,7 @@ class MainWindow(QMainWindow):
             self.open_file(path)
 
     def close_file(self) -> None:
-        if self.workspace.currentWidget() is self.settings_view:
+        if self.workspace.currentWidget() in (self.settings_view, self.packages_view):
             self.close_settings()
             return
         self.tabs.close_tab(self.tabs.currentIndex())
@@ -308,6 +331,11 @@ class MainWindow(QMainWindow):
         self._update_problems()
         editor = self.tabs.currentWidget()
         self.run_panel.set_target(editor.file.path if editor and editor.file else None, editor.name if editor else None)
+        self.run_panel.set_editor_tools_visible(self.workspace.currentWidget() not in (self.settings_view, self.packages_view))
+        if self.workspace.currentWidget() is self.packages_view:
+            self.setWindowTitle("Packages | Piuma")
+            self.setWindowModified(False)
+            return
         if self.workspace.currentWidget() is self.settings_view:
             self.setWindowTitle("Settings | Piuma")
             self.setWindowModified(False)
@@ -328,6 +356,15 @@ class MainWindow(QMainWindow):
             if not self.tabs.confirm_close(editor):
                 event.ignore()
                 return
+        if self.packages_view.manager.busy and self.packages_view.manager.operation != "refresh":
+            answer = QMessageBox.question(
+                self, "Package operation running", "Cancel the package operation and close Piuma?",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel,
+                QMessageBox.StandardButton.Cancel,
+            )
+            if answer != QMessageBox.StandardButton.Yes:
+                event.ignore()
+                return
         if self.run_panel.runner.running:
             answer = QMessageBox.question(
                 self, "Program still running", "Stop the running program and close Piuma?",
@@ -337,6 +374,7 @@ class MainWindow(QMainWindow):
             if answer != QMessageBox.StandardButton.Yes:
                 event.ignore()
                 return
+        self.packages_view.shutdown()
         self.run_panel.shutdown()
         for index in range(self.tabs.count()):
             self.tabs.widget(index).diagnostics.stop()
