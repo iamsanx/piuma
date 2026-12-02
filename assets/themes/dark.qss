@@ -1,0 +1,92 @@
+#ActivityBar {
+    background-color: #1C1C1F;
+    border: none;
+}
+
+#ActivityBar QToolButton {
+    background-color: transparent;
+    border: none;
+    border-radius: 6px;
+    padding: 0;
+}
+
+#ActivityBar QToolButton:hover {
+    background-color: #29292E;
+}
+
+#Explorer {
+    background-color: #1C1C1F;
+    border-right: 1px solid #2B2B30;
+}
+
+#ExplorerTitle {
+    background: transparent;
+    color: #A1A1AA;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 16px 14px;
+}
+
+#Explorer QTreeView {
+    background-color: transparent;
+    color: #C5C5CE;
+    border: none;
+    border-radius: 0;
+    outline: none;
+    padding: 4px;
+    font-family: "Segoe UI", "DejaVu Sans", sans-serif;
+    font-size: 13px;
+}
+
+#Explorer QTreeView::item {
+    height: 28px;
+    padding: 0 4px;
+    border-radius: 0;
+    background: transparent;
+    border: none;
+}
+
+#Explorer QTreeView::item:hover {
+    background: transparent;
+}
+
+#Explorer QTreeView::item:selected {
+    background: transparent;
+    color: #D5C9F0;
+}
+#ActivityBar QToolButton:checked {
+    background-color: #302C39;
+    border-left: 2px solid #B2A5D3;
+}
+
+#ActivityBar QToolButton:disabled {
+    background-color: transparent;
+}
+
+QSplitter::handle:horizontal {
+    background-color: #2B2B30;
+}
+
+QScrollBar:vertical {
+    background: transparent;
+    width: 8px;
+    margin: 0;
+}
+
+QScrollBar::handle:vertical {
+    background: #3B3B43;
+    min-height: 24px;
+    border-radius: 4px;
+}
+
+QScrollBar::handle:vertical:hover {
+    background: #52525D;
+}
+
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
+    height: 0;
+}
+
+QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {
+    background: transparent;
+}
