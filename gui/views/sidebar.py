@@ -64,7 +64,7 @@ class PiumaSidebar(QWidget):
             self._toggle_explorer
         )
         self.btn_folder.clicked.connect(self._open_folder)
-        self.tree.doubleClicked.connect(self._open_file)
+        self.tree.clicked.connect(self._open_file)
 
         self.set_folder(Path.cwd())
 

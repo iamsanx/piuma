@@ -90,3 +90,63 @@ QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
 QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {
     background: transparent;
 }
+
+#EditorTabs {
+    background: #18181B;
+    border: none;
+}
+
+#EditorTabs::pane {
+    background: #18181B;
+    border: none;
+    top: 0;
+}
+
+#EditorTabs QTabBar {
+    background: #1C1C1F;
+    color: #A1A1AA;
+    font-family: "Segoe UI", "DejaVu Sans", sans-serif;
+    font-size: 12px;
+}
+
+#EditorTabs QTabBar::tab {
+    background: #1C1C1F;
+    color: #92929E;
+    height: 32px;
+    padding: 0 10px 0 12px;
+    margin: 0;
+    border: none;
+    border-right: 1px solid #2B2B30;
+    border-top: 1px solid transparent;
+    border-bottom: 1px solid #2B2B30;
+    min-width: 64px;
+    max-width: 200px;
+}
+
+#EditorTabs QTabBar::tab:hover {
+    background: #222226;
+    color: #C5C5CE;
+}
+
+#EditorTabs QTabBar::tab:selected {
+    background: #18181B;
+    color: #E4E4E7;
+    border-top: 1px solid #B2A5D3;
+    border-bottom: 1px solid #18181B;
+}
+
+#TabCloseButton {
+    background: transparent;
+    border: none;
+    border-radius: 4px;
+    padding: 0;
+    margin: 0;
+}
+
+#TabCloseButton:hover {
+    background: #35353D;
+}
+
+#TabCloseButton:pressed {
+    background: #45414F;
+}
