@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from PySide6.QtWidgets import QFileDialog, QInputDialog, QMainWindow, QMessageBox, QSplitter, QStackedWidget, QToolButton
-from PySide6.QtGui import QAction, QIcon, QKeySequence, QTextDocument
+from PySide6.QtGui import QAction, QIcon, QKeySequence, QTextCursor, QTextDocument
 
 from PySide6.QtCore import QDir, QIODevice, QSaveFile, Qt
 
@@ -12,6 +12,7 @@ from ..views.sidebar import PiumaSidebar
 from ..views.welcome import WelcomeView
 from ..views.settings import SettingsView
 from gui.ui.settings.store import Settings
+from gui.ui.components.runner.panel import RunPanel
 
 
 class MainWindow(QMainWindow):
@@ -31,6 +32,10 @@ class MainWindow(QMainWindow):
         self.workspace.addWidget(self.tabs)
         self.settings_view = SettingsView(self.settings)
         self.workspace.addWidget(self.settings_view)
+        self.run_panel = RunPanel(self.workspace, self.settings, self.sidebar.model.rootPath())
+        self.run_panel.run_requested.connect(self.run_file)
+        self.run_panel.file_requested.connect(self.open_location)
+        self.sidebar.folder_changed.connect(self.run_panel.set_workspace)
         self.settings_view.close_requested.connect(self.close_settings)
         self.sidebar.btn_settings.clicked.connect(self.toggle_settings)
         self.tabs.auto_save_requested.connect(self.auto_save)
@@ -53,7 +58,7 @@ class MainWindow(QMainWindow):
 
         splitter = QSplitter(Qt.Orientation.Horizontal)
         splitter.addWidget(self.sidebar)
-        splitter.addWidget(self.workspace)
+        splitter.addWidget(self.run_panel)
 
         splitter.setSizes([240, 1040])
         splitter.setStretchFactor(0, 0)
@@ -71,11 +76,41 @@ class MainWindow(QMainWindow):
             (QKeySequence("Ctrl+,"), self.open_settings),
             (QKeySequence("F8"), self.next_problem),
             (QKeySequence("Shift+F8"), self.previous_problem),
+            (QKeySequence("F5"), self.run_file),
+            (QKeySequence("Ctrl+F5"), self.run_file),
+            (QKeySequence("Shift+F5"), self.run_panel.runner.stop),
+            (QKeySequence("Ctrl+J"), self.run_panel.toggle_output),
         ):
             action = QAction(self)
             action.setShortcut(key)
             action.triggered.connect(callback)
             self.addAction(action)
+
+    def run_file(self) -> None:
+        editor = self.tabs.currentWidget()
+        if editor is None or self.run_panel.runner.running:
+            return
+        if editor.file and editor.file.path.suffix.lower() not in {".py", ".pyw"}:
+            self.statusBar().showMessage("Open a Python file to run.", 3000)
+            return
+        if editor.file is None or editor.document().isModified():
+            if not self.save_editor(editor, default_suffix=".py"):
+                return
+        if editor.file.path.suffix.lower() not in {".py", ".pyw"}:
+            self.statusBar().showMessage("Save the file with a .py extension to run it.", 4000)
+            return
+        self.close_settings()
+        self.run_panel.run_file(editor.file.path)
+
+    def open_location(self, path: str, line: int) -> None:
+        self.open_file(path)
+        editor = self.tabs.currentWidget()
+        if editor and editor.file and editor.file.path == Path(path).resolve():
+            block = editor.document().findBlockByNumber(max(0, line - 1))
+            if block.isValid():
+                editor.setTextCursor(QTextCursor(block))
+                editor.centerCursor()
+                editor.setFocus()
 
     def _update_problems(self) -> None:
         editor = self.tabs.currentWidget()
@@ -169,7 +204,7 @@ class MainWindow(QMainWindow):
         else:
             QMessageBox.warning(self, "Unable to save file", message)
 
-    def save_editor(self, editor, automatic=False) -> bool:
+    def save_editor(self, editor, automatic=False, default_suffix="") -> bool:
         file = editor.file
         if automatic and (file is None or not editor.document().isModified()):
             return False
@@ -196,7 +231,7 @@ class MainWindow(QMainWindow):
                     return False
         else:
             name, _ = QFileDialog.getSaveFileName(
-                self, "Save file", str(Path(self.sidebar.model.rootPath()) / editor.name),
+                self, "Save file", str(Path(self.sidebar.model.rootPath()) / (editor.name + default_suffix)),
             )
             if not name:
                 return False
@@ -271,6 +306,8 @@ class MainWindow(QMainWindow):
 
     def _update_title(self) -> None:
         self._update_problems()
+        editor = self.tabs.currentWidget()
+        self.run_panel.set_target(editor.file.path if editor and editor.file else None, editor.name if editor else None)
         if self.workspace.currentWidget() is self.settings_view:
             self.setWindowTitle("Settings | Piuma")
             self.setWindowModified(False)
@@ -291,6 +328,16 @@ class MainWindow(QMainWindow):
             if not self.tabs.confirm_close(editor):
                 event.ignore()
                 return
+        if self.run_panel.runner.running:
+            answer = QMessageBox.question(
+                self, "Program still running", "Stop the running program and close Piuma?",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel,
+                QMessageBox.StandardButton.Cancel,
+            )
+            if answer != QMessageBox.StandardButton.Yes:
+                event.ignore()
+                return
+        self.run_panel.shutdown()
         for index in range(self.tabs.count()):
             self.tabs.widget(index).diagnostics.stop()
         event.accept()

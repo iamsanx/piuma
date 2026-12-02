@@ -359,3 +359,233 @@ QToolTip {
     background: #302C39;
     color: #D5C9F0;
 }
+
+#RunToolbar {
+    background: #1C1C1F;
+    border: none;
+    border-bottom: 1px solid #2B2B30;
+}
+
+#RunToolbar QToolButton, #RunConsoleHeader QToolButton, #RunInputRow QToolButton {
+    background: transparent;
+    border: none;
+    border-radius: 5px;
+    padding: 0;
+}
+
+#RunToolbar QToolButton:hover, #RunConsoleHeader QToolButton:hover, #RunInputRow QToolButton:hover {
+    background: #302C39;
+}
+
+#RunToolbar QToolButton:checked {
+    background: #302C39;
+}
+
+#RunStopButton:hover {
+    background: #3B2730;
+}
+
+#RunButton {
+    background: #B2A5D3;
+    color: #211C2B;
+    border: 1px solid #B2A5D3;
+    border-radius: 6px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+#RunButton:hover {
+    background: #C4B7E4;
+    border-color: #C4B7E4;
+}
+
+#RunButton:pressed {
+    background: #998BBE;
+}
+
+#RunButton:disabled {
+    background: #2A2731;
+    color: #777181;
+    border-color: #34303C;
+}
+
+#RunTarget, #RunOptionLabel {
+    color: #85818F;
+    background: transparent;
+    font-size: 11px;
+}
+
+#RunInterpreter, #RunWorkingDirectory {
+    background: #242229;
+    color: #C6BED4;
+    border: 1px solid #34303D;
+    border-radius: 5px;
+    padding: 5px 26px 5px 9px;
+    font-size: 11px;
+}
+
+#RunInterpreter:focus, #RunWorkingDirectory:focus {
+    border-color: #897CA3;
+}
+
+#RunInterpreter::drop-down, #RunWorkingDirectory::drop-down {
+    border: none;
+    width: 23px;
+}
+
+#RunInterpreter::down-arrow, #RunWorkingDirectory::down-arrow {
+    image: url("__ICONS__/chevron-down.svg");
+    width: 12px;
+    height: 12px;
+}
+
+#RunInterpreter QAbstractItemView, #RunWorkingDirectory QAbstractItemView {
+    background: #24242B;
+    color: #CED4DF;
+    border: 1px solid #3B3B46;
+    outline: none;
+    selection-background-color: #3D344D;
+    selection-color: #E4E4E7;
+    padding: 4px;
+}
+
+#RunOptions {
+    background: #1C1C1F;
+    border: none;
+    border-bottom: 1px solid #2B2B30;
+}
+
+#RunArguments {
+    background: #18181B;
+    color: #CED4DF;
+    border: 1px solid #34303D;
+    border-radius: 5px;
+    padding: 6px 10px;
+    selection-background-color: #51425E;
+    font-size: 11px;
+}
+
+#RunArguments:focus {
+    border-color: #897CA3;
+}
+
+#RunConsole {
+    background: #17171A;
+    border: none;
+    border-top: 1px solid #34303D;
+}
+
+#RunConsoleHeader {
+    background: #1C1C20;
+    border: none;
+    border-bottom: 1px solid #29272F;
+}
+
+#RunConsoleTitle {
+    color: #C9BEDC;
+    background: transparent;
+    font-size: 10px;
+    font-weight: 600;
+}
+
+#RunConsoleFile {
+    color: #7D7889;
+    background: transparent;
+    font-size: 11px;
+}
+
+#RunBadge {
+    background: #282430;
+    color: #9F95B0;
+    border: none;
+    border-radius: 4px;
+    padding: 4px 8px;
+    font-size: 10px;
+}
+
+#RunBadge[state="running"] {
+    background: #2D2739;
+    color: #C7B6E9;
+}
+
+#RunBadge[state="success"] {
+    background: #23312A;
+    color: #A0C7AD;
+}
+
+#RunBadge[state="error"] {
+    background: #36232D;
+    color: #E9A0AD;
+}
+
+#RunBadge[state="stopped"] {
+    background: #302A23;
+    color: #CDB591;
+}
+
+#RunOutput {
+    background: #17171A;
+    color: #CED4DF;
+    border: none;
+    selection-background-color: #51425E;
+    selection-color: #FFFFFF;
+}
+
+#RunInputRow {
+    background: #1C1B21;
+    border: none;
+    border-top: 1px solid #2B2734;
+}
+
+#RunPrompt {
+    background: transparent;
+    color: #B2A5D3;
+    font-size: 20px;
+}
+
+#RunInput {
+    background: transparent;
+    color: #D8D1E4;
+    border: none;
+    padding: 6px 0;
+    selection-background-color: #51425E;
+    font-size: 12px;
+}
+
+QSplitter::handle:vertical {
+    background: #29262F;
+}
+
+QSplitter::handle:vertical:hover {
+    background: #675A80;
+}
+
+QScrollBar:horizontal {
+    background: #18181B;
+    height: 8px;
+    margin: 0;
+}
+
+QScrollBar::handle:horizontal {
+    background: #3B3B43;
+    min-width: 24px;
+    border-radius: 4px;
+}
+
+QScrollBar::handle:horizontal:hover {
+    background: #52525D;
+}
+
+QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {
+    width: 0;
+}
+
+QScrollBar::add-page:horizontal, QScrollBar::sub-page:horizontal {
+    background: transparent;
+}
+
+QAbstractScrollArea::corner {
+    background: #18181B;
+    border: none;
+}

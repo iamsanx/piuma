@@ -76,6 +76,10 @@ class SettingsView(QWidget):
         self.toggle(section, "auto_indent", "Auto indent", "Carry indentation onto new lines and indent new blocks.")
         self.toggle(section, "auto_pairs", "Auto close pairs", "Close brackets and quotes, and wrap selected text.")
 
+        section = self.section("Run")
+        self.toggle(section, "clear_output_on_run", "Clear output before running", "Start each run with an empty output console.")
+        self.choice(section, "run_working_directory", "Working directory", "Choose where relative file paths are resolved when running Python.", [("Workspace folder", "workspace"), ("Script folder", "script")])
+
         section = self.section("Workspace")
         self.toggle(section, "show_hidden_files", "Show hidden files", "Include hidden files and folders in the explorer.")
         self.toggle(section, "compact_tabs", "Compact tabs", "Use a smaller tab bar to leave more room for code.")

@@ -21,6 +21,8 @@ DEFAULTS = {
     "compact_tabs": False,
     "tab_close_buttons": True,
     "default_newline": "\n",
+    "clear_output_on_run": True,
+    "run_working_directory": "workspace",
 }
 
 RANGES = {"auto_save_delay": (300, 10000), "font_size": (10, 32), "cursor_width": (1, 4)}
@@ -47,6 +49,8 @@ class Settings(QObject):
         if key == "tab_size" and value not in (2, 4, 8):
             return DEFAULTS[key]
         if key == "default_newline" and value not in ("\n", "\r\n"):
+            return DEFAULTS[key]
+        if key == "run_working_directory" and value not in ("workspace", "script"):
             return DEFAULTS[key]
         if key == "font_family" and not str(value).strip():
             return DEFAULTS[key]

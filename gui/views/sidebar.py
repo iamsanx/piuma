@@ -18,6 +18,7 @@ from gui.ui.icons.files import PiumaFileIconProvider
 
 class PiumaSidebar(QWidget):
     file_opened = Signal(str)
+    folder_changed = Signal(str)
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -97,3 +98,4 @@ class PiumaSidebar(QWidget):
         self.tree.setRootIndex(index)
         self.folder_header.set_folder(path)
         self.explorer.setToolTip(str(path))
+        self.folder_changed.emit(str(path))
