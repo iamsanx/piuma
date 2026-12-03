@@ -885,3 +885,26 @@ QMessageBox QPushButton {
 QMessageBox QPushButton:hover {
     background: #3A3047;
 }
+
+
+#ImagePreview, #ImageToolbar {
+    background: #1C1C1F;
+    color: #E4E4E7;
+}
+
+#ImageToolbar QLabel {
+    color: #BAB5C4;
+    background: transparent;
+}
+
+#ImageToolbar QPushButton {
+    background: #302939;
+    color: #E4E4E7;
+    border: 1px solid #51425E;
+    border-radius: 4px;
+    padding: 5px 10px;
+}
+
+#ImageToolbar QPushButton:hover {
+    background: #3A3047;
+}

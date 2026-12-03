@@ -14,9 +14,9 @@ from core.recovery import (
     RecoveryStore,
     load_snapshot,
 )
+from gui.ui.components.editor.tabs import FileEditor
 
 if TYPE_CHECKING:
-    from gui.ui.components.editor.tabs import FileEditor
     from gui.windows.main import MainWindow
 
 
@@ -65,8 +65,7 @@ class RecoveryManager(QObject):
         documents: list[RecoveryDocument] = []
         active = 0
         tabs = self.window.tabs
-        for index in range(tabs.count()):
-            editor = tabs.widget(index)
+        for editor in tabs.text_editors():
             if not editor.document().isModified():
                 continue
             if editor is tabs.currentWidget():
@@ -158,7 +157,7 @@ class RecoveryManager(QObject):
         for document in snapshot.documents:
             index = window.tabs.find_file(document.path) if document.path else -1
             editor = window.tabs.widget(index) if index >= 0 else None
-            if editor is not None and editor.document().isModified():
+            if editor is not None and (not isinstance(editor, FileEditor) or editor.document().isModified()):
                 # Preserve both versions if two interrupted sessions edited one file.
                 editor = window.tabs.add_file()
             elif document.path:

@@ -57,8 +57,8 @@ class ExternalFileMonitor(QObject):
     def poll(self, force: bool = False) -> None:
         paths: set[Path] = set()
         changed = False
-        for index in range(self.tabs.count()):
-            editor = self.tabs.widget(index)
+        for editor in self.tabs.text_editors():
+            index = self.tabs.indexOf(editor)
             if editor.file is None:
                 continue
             file = editor.file

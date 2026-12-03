@@ -7,7 +7,9 @@ from PySide6.QtCore import QDir, QIODevice, QSaveFile, QTimer, Qt
 
 from core.files import TextFile, encode_text, read_text_file
 from core.paths import logos
-from gui.ui.components.editor.tabs import EditorTabs, FileEditor
+from gui.ui.components.editor.tabs import DocumentView, EditorTabs, FileEditor
+from gui.ui.images import IMAGE_SUFFIXES
+from gui.views.image_preview import ImagePreview
 from ..views.sidebar import PiumaSidebar
 from ..views.welcome import WelcomeView
 from ..views.settings import SettingsView
@@ -50,7 +52,7 @@ class MainWindow(QMainWindow):
         self.tabs.auto_save_requested.connect(self.auto_save)
         self.tabs.save_requested.connect(self.save_editor)
         self.tabs.save_as_requested.connect(self.save_editor_as)
-        self.tabs.reload_requested.connect(self.reload_editor)
+        self.tabs.reload_requested.connect(self.reload_document)
         self.settings.changed.connect(self.apply_workspace_settings)
         self.apply_workspace_settings()
         self.welcome.new_file_requested.connect(self.new_file)
@@ -130,6 +132,12 @@ class MainWindow(QMainWindow):
         if workspace_available:
             self.sidebar.set_folder(folder)
         for item in state["files"]:
+            if item["kind"] == "image":
+                try:
+                    self.tabs.add_image(Path(item["path"]))
+                except (OSError, ValueError):
+                    skipped += 1
+                continue
             try:
                 file = read_text_file(item["path"], item["encoding"])
             except (OSError, ValueError, LookupError):
@@ -164,7 +172,7 @@ class MainWindow(QMainWindow):
         self._scroll_restore.clear()
 
     def run_file(self) -> None:
-        editor = self.tabs.currentWidget()
+        editor = self.tabs.current_editor()
         if editor is None or self.run_panel.runner.running:
             return
         if self.packages_view.manager.busy:
@@ -184,7 +192,7 @@ class MainWindow(QMainWindow):
 
     def open_location(self, path: str, line: int) -> None:
         self.open_file(path)
-        editor = self.tabs.currentWidget()
+        editor = self.tabs.current_editor()
         if editor and editor.file and editor.file.path == Path(path).resolve():
             block = editor.document().findBlockByNumber(max(0, line - 1))
             if block.isValid():
@@ -193,7 +201,7 @@ class MainWindow(QMainWindow):
                 editor.setFocus()
 
     def _update_problems(self) -> None:
-        editor = self.tabs.currentWidget()
+        editor = self.tabs.current_editor()
         if editor is None or not editor.diagnostics.enabled or not editor.diagnostics.supports_file():
             self.problems_button.hide()
             return
@@ -217,13 +225,13 @@ class MainWindow(QMainWindow):
         self.problems_button.setToolTip(diagnostics.error or "Python diagnostics · F8: next problem · Shift+F8: previous problem")
 
     def next_problem(self) -> None:
-        editor = self.tabs.currentWidget()
+        editor = self.tabs.current_editor()
         if editor:
             self.close_settings()
             editor.diagnostics.next_problem()
 
     def previous_problem(self) -> None:
-        editor = self.tabs.currentWidget()
+        editor = self.tabs.current_editor()
         if editor:
             self.close_settings()
             editor.diagnostics.next_problem(backwards=True)
@@ -288,12 +296,12 @@ class MainWindow(QMainWindow):
         self.tabs.close_tab(self.tabs.currentIndex())
 
     def save_file(self) -> None:
-        editor = self.tabs.currentWidget()
+        editor = self.tabs.current_editor()
         if editor is not None:
             self.save_editor(editor)
 
     def save_file_as(self) -> None:
-        editor = self.tabs.currentWidget()
+        editor = self.tabs.current_editor()
         if editor is not None:
             self.save_editor_as(editor)
 
@@ -309,7 +317,7 @@ class MainWindow(QMainWindow):
         else:
             QMessageBox.warning(self, "Unable to save file", message)
 
-    def save_editor(self, editor, automatic=False, default_suffix="", save_as=False) -> bool:
+    def save_editor(self, editor: FileEditor, automatic=False, default_suffix="", save_as=False) -> bool:
         if automatic and editor.recovery_pending:
             return False
         file = editor.file
@@ -397,6 +405,14 @@ class MainWindow(QMainWindow):
             self.tabs.currentWidget().setFocus()
             return
 
+        if Path(path).suffix.lower() in IMAGE_SUFFIXES:
+            try:
+                self.tabs.add_image(Path(path))
+            except (OSError, ValueError) as error:
+                QMessageBox.warning(self, "Unable to open image", str(error))
+                return
+            self.close_settings()
+            return
         encoding = None
         while True:
             try:
@@ -421,7 +437,7 @@ class MainWindow(QMainWindow):
 
     def _update_external_notice(self) -> None:
         editor = self.tabs.currentWidget()
-        change = editor.external_change if editor is not None else None
+        change = editor.external_change if isinstance(editor, FileEditor) else None
         self.external_button.setVisible(change is not None)
         if change is not None:
             self.external_button.setText({"changed": "Changed on disk — Reload…", "missing": "File missing — Reload…", "unreadable": "Cannot read file — Retry…"}[change.kind])
@@ -430,7 +446,17 @@ class MainWindow(QMainWindow):
     def reload_file(self) -> None:
         editor = self.tabs.currentWidget()
         if editor is not None:
-            self.reload_editor(editor)
+            self.reload_document(editor)
+
+    def reload_document(self, view: DocumentView) -> bool:
+        if isinstance(view, ImagePreview):
+            try:
+                view.reload()
+            except (OSError, ValueError) as error:
+                QMessageBox.warning(self, "Unable to reload image", str(error))
+                return False
+            return True
+        return self.reload_editor(view)
 
     def reload_editor(self, editor: FileEditor) -> bool:
         if editor.file is None:
@@ -497,11 +523,10 @@ class MainWindow(QMainWindow):
             self.setWindowModified(False)
             return
         self.setWindowTitle(f"{editor.name}[*] | Piuma")
-        self.setWindowModified(editor.document().isModified())
+        self.setWindowModified(isinstance(editor, FileEditor) and editor.document().isModified())
 
     def closeEvent(self, event) -> None:
-        for index in range(self.tabs.count()):
-            editor = self.tabs.widget(index)
+        for editor in self.tabs.text_editors():
             editor.auto_save.save()
             if not self.tabs.confirm_close(editor):
                 event.ignore()
@@ -535,6 +560,6 @@ class MainWindow(QMainWindow):
         self.external_files.stop()
         self.packages_view.shutdown()
         self.run_panel.shutdown()
-        for index in range(self.tabs.count()):
-            self.tabs.widget(index).diagnostics.stop()
+        for editor in self.tabs.text_editors():
+            editor.diagnostics.stop()
         event.accept()

@@ -7,7 +7,7 @@
 [![Version](https://img.shields.io/badge/version-1.0.0_beta-B2A5D3?style=flat-square&labelColor=24212B)](#project-status)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-82B8EF?style=flat-square&logo=python&logoColor=white&labelColor=24212B)](https://www.python.org/downloads/)
 [![Qt](https://img.shields.io/badge/Qt-PySide6-80C7BB?style=flat-square&logo=qt&logoColor=white&labelColor=24212B)](https://doc.qt.io/qtforpython-6/)
-[![Tests](https://img.shields.io/badge/tests-128-E5C07B?style=flat-square&labelColor=24212B)](#development)
+[![Tests](https://img.shields.io/badge/tests-138-E5C07B?style=flat-square&labelColor=24212B)](#development)
 
 **A desktop Python editor with an integrated runner and package manager.**
 
@@ -54,6 +54,7 @@ After the initial source installation, these workflows do not require a separate
 
 | Area | Available now |
 | :--- | :--- |
+| **Images** | Open PNG, JPEG, WebP and SVG in read-only preview tabs, with dimensions, transparency checkerboard, zoom, fit and reload. |
 | **Editor** | Single-click file opening, movable tabs, custom SVG file icons, line numbers and an active-line highlight. |
 | **Syntax highlighting** | Pygments language detection and a dark palette, with whole-document tokenization to preserve multiline strings and comments. |
 | **Editing tools** | Automatic bracket and quote pairs, selection wrapping, detected file indentation, line duplication, line movement and comment toggling for supported file types. |
@@ -172,7 +173,17 @@ Mixed line endings are preserved on unchanged lines. Edited and inserted lines u
 
 Indentation is detected when a file opens: consistently tab-indented files use tabs; space-indented files use a common width of 2, 4 or 8. Blank lines and comment-only lines beginning with `#` are ignored. Ambiguous files and new documents use your preferences. Detection is local to each tab; changing an indentation preference explicitly overrides that value in open tabs.
 
+## Image previews
+
+Open a PNG, JPEG, WebP or SVG from the explorer or **Open file** to view it in a read-only tab. The toolbar shows the image format and pixel dimensions. Transparent areas appear over a checkerboard; SVG images remain vector-based while zooming. Animated WebP files display their first frame.
+
+Use **+ / −**, **100%**, **Fit**, or **Ctrl+mouse wheel** to zoom. **Ctrl++ / Ctrl+-** zoom, **Ctrl+0** fits the image and **Ctrl+1** returns to actual size. Drag to pan a zoomed image. **Reload** reads the latest disk version; an unreadable replacement leaves the previous preview intact. Image tabs reopen with the session, preserve tab order and never participate in text autosave, execution or crash-buffer recovery.
+
+Preview limits are 64 MiB per raster source, 40 megapixels per decoded raster and 4 MiB per SVG source. Unsupported or corrupt files report an error without replacing existing tabs.
+
 ## Recent additions
+
+- **Image previews:** PNG/JPEG/WebP/SVG tabs with zoom, dimensions, transparency, reload and session restoration.
 
 - **Consistent dark rendering:** explicit backgrounds and a dark Qt palette keep sidebar widgets, notifications and dialogs dark in native and offscreen rendering.
 
@@ -192,13 +203,13 @@ Indentation is detected when a file opens: consistently tab-indented files use t
 
 **1.0.0 Beta.** The current implementation is a Python-focused editor. Syntax highlighting covers additional languages through Pygments; execution and diagnostics currently target Python.
 
-The output panel handles program input and output, but is not a full terminal emulator. Completion, find/replace, debugging and image previews are still planned. Native platform testing and packaged releases also need work.
+The output panel handles program input and output, but is not a full terminal emulator. Completion, find/replace and debugging are still planned. Native platform testing and packaged releases also need work.
 
 ### Next up
 
 - [x] Crash recovery for untitled and unsaved documents.
 - [x] External-file change notifications and reload controls.
-- [ ] Image-preview tabs for PNG, JPEG, WebP and SVG, with zoom, fit-to-window, dimensions and a transparency checkerboard (P1).
+- [x] Image-preview tabs for PNG, JPEG, WebP and SVG, with zoom, fit-to-window, dimensions and a transparency checkerboard.
 - [ ] Find/replace and workspace search.
 - [ ] Code completion, go-to-definition and document formatting.
 - [ ] More package-environment tools and offline dependency workflows.
@@ -214,7 +225,7 @@ Crash recovery uses immutable dataclasses and atomic, validated JSON snapshots i
 python -m unittest discover -s tests -v
 ```
 
-The suite currently contains **128 tests**, covering editing, diagnostics, fonts, saving, crash recovery, execution and packages. Recovery tests include a separate process that exits abruptly without normal Qt cleanup. Package tests create temporary virtual environments and install small local fixture wheels; they do not install fixtures into your project interpreter. Qt tests use the offscreen backend for headless execution, load the bundled fonts for font assertions, and accept native Windows path separators and process line endings.
+The suite currently contains **138 tests**, covering editing, diagnostics, fonts, saving, crash recovery, execution and packages. Recovery tests include a separate process that exits abruptly without normal Qt cleanup. Package tests create temporary virtual environments and install small local fixture wheels; they do not install fixtures into your project interpreter. Qt tests use the offscreen backend for headless execution, load the bundled fonts for font assertions, and accept native Windows path separators and process line endings.
 
 ```text
 piuma/

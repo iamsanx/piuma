@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 
+from gui.views.image_preview import ImagePreview
 
 SESSION_KEY = "workspace/session"
 
@@ -26,7 +27,7 @@ def load_session(backend):
         if path in seen:
             continue
         seen.add(path)
-        entry = {"path": str(path), "encoding": item.get("encoding") if isinstance(item.get("encoding"), str) else None}
+        entry = {"path": str(path), "encoding": item.get("encoding") if isinstance(item.get("encoding"), str) else None, "kind": "image" if item.get("kind") == "image" else "text"}
         for key in ("cursor", "anchor", "scroll_x", "scroll_y"):
             value = item.get(key, 0)
             entry[key] = max(0, min(value, 2**31 - 1)) if isinstance(value, int) else 0
@@ -44,6 +45,9 @@ def save_session(backend, folder, tabs):
     for index in range(tabs.count()):
         editor = tabs.widget(index)
         if editor.file is None:
+            continue
+        if isinstance(editor, ImagePreview):
+            files.append({"path": str(editor.file.path), "kind": "image"})
             continue
         cursor = editor.textCursor()
         files.append({
