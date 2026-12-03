@@ -18,7 +18,12 @@ class TextFile:
 
 def read_text_file(path: str | Path, encoding: str | None = None) -> TextFile:
     path = Path(path)
-    data = path.read_bytes()
+    return decode_text_file(path, path.read_bytes(), encoding)
+
+
+def decode_text_file(path: str | Path, data: bytes, encoding: str | None = None) -> TextFile:
+    """Decode an already bounded read using the same rules as editor opening."""
+    path = Path(path)
     if encoding is None:
         for marker, candidate in (
             (codecs.BOM_UTF32_LE, "utf-32"),

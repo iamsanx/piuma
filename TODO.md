@@ -42,6 +42,8 @@ A working checklist for the next releases. Items below are planned work, not fea
   - [x] Add a typed search engine and validate full replacement plans before editing.
   - [x] Connect search controls, highlights, shortcuts and undoable replacements.
 - [ ] Search across a workspace and open results at the matching line.
+  - [x] Add bounded, cancellable search with Git ignore rules and open-buffer snapshots.
+  - [ ] Add the results view and safe file/line navigation.
 - [ ] Add a quick file picker and a command palette.
 - [ ] Add explorer actions for new files, new folders, rename, move and delete.
 - [x] Detect indentation style and width from the current file (tabs or consistent 2/4/8 spaces; preferences for ambiguous files).
