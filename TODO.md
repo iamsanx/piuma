@@ -29,6 +29,7 @@ A working checklist for the next releases. Items below are planned work, not fea
 
 ## P1 — Everyday editing
 
+- [ ] Open PNG, JPEG, WebP and SVG files from the explorer in image-preview tabs, with zoom, fit-to-window, pixel dimensions and a checkerboard transparency background. Prioritize after crash recovery and external-file reload controls, before find/replace.
 - [ ] Find and replace in the active file, with case, whole-word and regex options.
 - [ ] Search across a workspace and open results at the matching line.
 - [ ] Add a quick file picker and a command palette.
@@ -66,7 +67,6 @@ A working checklist for the next releases. Items below are planned work, not fea
 
 ## P2 — Workspace and interface
 
-- [ ] Add image previews with zoom, dimensions and transparency support.
 - [ ] Add recent files and recent folders to the welcome screen.
 - [ ] Add split editors and tab pinning.
 - [ ] Offer theme and syntax-palette choices.

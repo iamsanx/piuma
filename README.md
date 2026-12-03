@@ -184,9 +184,10 @@ The output panel handles program input and output, but is not a full terminal em
 
 ### Next up
 
-- [ ] Find/replace and workspace search.
 - [ ] Crash recovery and backups for untitled and unsaved documents.
 - [ ] External-file change notifications and reload controls.
+- [ ] Image-preview tabs for PNG, JPEG, WebP and SVG, with zoom, fit-to-window, dimensions and a transparency checkerboard (P1).
+- [ ] Find/replace and workspace search.
 - [ ] Code completion, go-to-definition and document formatting.
 - [ ] More package-environment tools and offline dependency workflows.
 - [ ] Windows/macOS validation, release builds and CI.
