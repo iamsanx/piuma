@@ -22,6 +22,9 @@ A working checklist for the next releases. Items below are planned work, not fea
 - [x] Add **Save As**, including extension changes and duplicate-tab handling.
 - [x] Restore the previous workspace, open files and cursor positions.
 - [ ] Recover untitled and unsaved buffers after a crash or interrupted shutdown.
+  - [x] Add typed, versioned recovery snapshots with atomic replacement and corruption validation.
+  - [ ] Capture modified buffers and offer restoration at startup.
+  - [ ] Protect external disk changes, intentional discards and concurrent windows.
 - [ ] Watch files for external changes and offer reload or comparison.
 - [x] Define mixed line endings: preserve unchanged lines; edited and inserted lines use the first detected style.
 - [ ] Test native Windows behavior: DirectWrite, display scaling, AZERTY/AltGr, Python discovery, user installs and process-tree cleanup.
