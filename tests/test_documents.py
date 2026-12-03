@@ -202,6 +202,33 @@ class DocumentTests(unittest.TestCase):
             self.assertTrue(self.window.save_editor_as(editor))
         self.assertEqual(target.read_bytes(), original)
 
+    def test_mixed_line_endings_survive_save_as(self):
+        path = self.root / "mixed.txt"
+        for name, original in (
+            ("utf8", b"first\r\nsecond\nthird\rfourth\n"),
+            ("utf16", codecs.BOM_UTF16_BE + "first\r\nsecond\nthird\r".encode("utf-16-be")),
+        ):
+            with self.subTest(encoding=name):
+                path = self.root / f"mixed-{name}.txt"
+                path.write_bytes(original)
+                self.window.open_file(str(path))
+                target = self.root / f"mixed-copy-{name}.txt"
+                editor = self.window.tabs.currentWidget()
+                with patch("gui.windows.main.QFileDialog.getSaveFileName", return_value=(str(target), "")):
+                    self.assertTrue(self.window.save_editor_as(editor))
+                self.assertEqual(target.read_bytes(), original)
+
+    def test_mixed_line_endings_preserve_unchanged_lines_after_edit(self):
+        path = self.root / "mixed.txt"
+        path.write_bytes(b"first\r\nsecond\nthird\r")
+        self.window.open_file(str(path))
+        editor = self.window.tabs.currentWidget()
+        self.change_text(editor, "first\nchanged\nthird\nnew\n")
+        self.assertTrue(self.window.save_editor(editor))
+        self.assertEqual(path.read_bytes(), b"first\r\nchanged\r\nthird\rnew\r\n")
+        self.assertTrue(self.window.save_editor(editor))
+        self.assertEqual(path.read_bytes(), b"first\r\nchanged\r\nthird\rnew\r\n")
+
     def test_save_as_write_failure_does_not_switch_files(self):
         editor = self.open_editor()
         old = editor.file

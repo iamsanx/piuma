@@ -1,5 +1,7 @@
 import codecs
 import io
+import re
+from difflib import SequenceMatcher
 import tokenize
 from dataclasses import dataclass
 from pathlib import Path
@@ -49,7 +51,23 @@ def read_text_file(path: str | Path, encoding: str | None = None) -> TextFile:
 
 
 def encode_text(text: str, encoding: str, newline: str, original: bytes | None = None) -> bytes:
-    text = text.replace("\n", newline)
+    # Qt stores paragraph separators as LF. Keep the original terminators on
+    # unchanged lines; edited and inserted lines use the first detected style.
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
+    lines = text.split("\n")
+    endings = [newline] * (len(lines) - 1)
+    if original:
+        previous = original.decode(encoding)
+        old_endings = re.findall(r"\r\n|\r|\n", previous)
+        old_lines = re.split(r"\r\n|\r|\n", previous)
+        if len(set(old_endings)) > 1:
+            matcher = SequenceMatcher(None, old_lines, lines, autojunk=False)
+            for old_start, new_start, count in matcher.get_matching_blocks():
+                for offset in range(count):
+                    old_index, new_index = old_start + offset, new_start + offset
+                    if old_index < len(old_endings) and new_index < len(endings):
+                        endings[new_index] = old_endings[old_index]
+    text = "".join(line + ending for line, ending in zip(lines, endings)) + lines[-1]
     if original:
         for name, marker, codec in (
             ("utf-32", codecs.BOM_UTF32_BE, "utf-32-be"),

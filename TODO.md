@@ -23,7 +23,7 @@ A working checklist for the next releases. Items below are planned work, not fea
 - [x] Restore the previous workspace, open files and cursor positions.
 - [ ] Recover untitled and unsaved buffers after a crash or interrupted shutdown.
 - [ ] Watch files for external changes and offer reload or comparison.
-- [ ] Define how mixed line endings are handled instead of silently normalizing them to the first detected style.
+- [x] Define mixed line endings: preserve unchanged lines; edited and inserted lines use the first detected style.
 - [ ] Test native Windows behavior: DirectWrite, display scaling, AZERTY/AltGr, Python discovery, user installs and process-tree cleanup.
 - [ ] Verify macOS font rendering, process stopping and keyboard behavior.
 

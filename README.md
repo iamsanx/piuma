@@ -7,7 +7,7 @@
 [![Version](https://img.shields.io/badge/version-1.0.0_beta-B2A5D3?style=flat-square&labelColor=24212B)](#project-status)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-82B8EF?style=flat-square&logo=python&logoColor=white&labelColor=24212B)](https://www.python.org/downloads/)
 [![Qt](https://img.shields.io/badge/Qt-PySide6-80C7BB?style=flat-square&logo=qt&logoColor=white&labelColor=24212B)](https://doc.qt.io/qtforpython-6/)
-[![Tests](https://img.shields.io/badge/tests-91-E5C07B?style=flat-square&labelColor=24212B)](#development)
+[![Tests](https://img.shields.io/badge/tests-93-E5C07B?style=flat-square&labelColor=24212B)](#development)
 
 **A desktop Python editor with an integrated runner and package manager.**
 
@@ -61,7 +61,7 @@ After the initial source installation, these workflows do not require a separate
 | **Run** | Interpreter discovery, workspace virtual environments, script arguments, working-directory selection, live output, stdin and process stopping. |
 | **Packages** | PyPI lookup by exact name, installation with version constraints, upgrades, uninstallation, local distributions and requirements import/export. |
 | **Environments** | Create a workspace `.venv`, install pip when available through `ensurepip`, and share the selected interpreter between Run and Packages. |
-| **Saving** | Save As, Save / Discard / Cancel prompts, atomic writes, configurable autosave, encoding/BOM detection and preservation of the detected line-ending style. |
+| **Saving** | Save As, Save / Discard / Cancel prompts, atomic writes, configurable autosave, encoding/BOM detection and preservation of unchanged mixed line endings. |
 | **Sessions** | Restore the previous workspace, saved file tabs, tab order, active file, cursor selection and scroll positions after a normal exit. |
 | **Preferences** | Font, size, wrapping, whitespace, indentation, automatic pairs, diagnostics, tabs, hidden files, autosave and run options. |
 
@@ -162,7 +162,11 @@ This restores saved files from disk. Discarded untitled content is not retained;
 
 Preferences are stored through Qt's `QSettings`. Interpreter selection and program arguments are remembered per workspace. The folder chosen as the working directory controls how relative paths are resolved when a script runs.
 
+Mixed line endings are preserved on unchanged lines. Edited and inserted lines use the first line-ending style detected in the original file; new documents use the configured default. This policy also applies to autosave and Save As.
+
 ## Recent additions
+
+- **Mixed line endings:** preserve unchanged lines instead of silently normalizing the entire file.
 
 - **Safer closing:** Save, Discard or Cancel, with cancelled and failed saves leaving the document open.
 - **Save As:** change paths or extensions without creating duplicate tabs or overwriting another open buffer.
@@ -191,7 +195,7 @@ The detailed, prioritized checklist is in **[TODO.md](TODO.md)**.
 python -m unittest discover -s tests -v
 ```
 
-The suite currently contains **91 tests**, covering editing, diagnostics, fonts, saving, execution and packages. Package tests create temporary virtual environments and install small local fixture wheels; they do not install fixtures into your project interpreter. Qt tests use the offscreen backend for headless execution.
+The suite currently contains **93 tests**, covering editing, diagnostics, fonts, saving, execution and packages. Package tests create temporary virtual environments and install small local fixture wheels; they do not install fixtures into your project interpreter. Qt tests use the offscreen backend for headless execution.
 
 ```text
 piuma/
