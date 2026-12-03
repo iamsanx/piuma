@@ -20,6 +20,7 @@ from gui.ui.diagnostics.python import PythonDiagnostics
 from gui.ui.highlighting.highlighter import SyntaxHighlighter
 from gui.ui.icons.files import PiumaFileIconProvider
 from gui.ui.settings.store import DEFAULTS
+from gui.ui.state.external_files import ExternalChange
 from gui.views.editor import PiumaEditor
 
 
@@ -27,6 +28,7 @@ class FileEditor(PiumaEditor):
     def __init__(self, file: TextFile | None, name: str, parent: QWidget | None = None):
         super().__init__(parent)
         self.file = file
+        self.external_change: ExternalChange | None = None
         self.recovery_pending: bool = False
         self.indentation: Indentation = detect_indentation(file.text) if file else Indentation()
         self.name = name
@@ -46,6 +48,7 @@ class EditorTabs(QTabWidget):
     diagnostics_changed = Signal()
     save_requested = Signal(object)
     save_as_requested = Signal(object)
+    reload_requested = Signal(object)
 
     def __init__(self, settings=None, parent: QWidget | None = None):
         super().__init__(parent)
@@ -109,6 +112,8 @@ class EditorTabs(QTabWidget):
         save_as = menu.addAction("Save As...\tCtrl+Shift+S")
         save_as.triggered.connect(lambda: self.save_as_requested.emit(editor))
         if editor.file:
+            reload_action = menu.addAction("Reload from disk")
+            reload_action.triggered.connect(lambda: self.reload_requested.emit(editor))
             copy_path = menu.addAction("Copy file path")
             copy_path.triggered.connect(lambda: QApplication.clipboard().setText(str(editor.file.path)))
         menu.addSeparator()

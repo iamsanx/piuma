@@ -26,7 +26,7 @@ A working checklist for the next releases. Items below are planned work, not fea
   - [x] Capture modified buffers and offer restoration at startup.
   - [x] Protect external disk changes, intentional discards and concurrent windows.
   - [x] Verify abrupt process exit, stale locks, missing files, duplicate versions and retriable storage failures.
-- [ ] Watch files for external changes and offer reload or comparison.
+- [x] Watch files for external changes and offer reload, with confirmation for unsaved buffers and safe handling of missing/unreadable files.
 - [x] Define mixed line endings: preserve unchanged lines; edited and inserted lines use the first detected style.
 - [ ] Test native Windows behavior: DirectWrite, display scaling, AZERTY/AltGr, Python discovery, user installs and process-tree cleanup.
 - [ ] Verify macOS font rendering, process stopping and keyboard behavior.
@@ -80,6 +80,8 @@ A working checklist for the next releases. Items below are planned work, not fea
 - [ ] Add workspace-specific settings where global preferences are insufficient.
 
 ## Validation progress
+
+- [x] Fix dark palette fallback and styled widget backgrounds; refresh notification and recovery screenshots.
 
 - [x] Make headless tests portable to Windows: load bundled fonts, compare paths structurally and accept native subprocess line endings.
 - [ ] Complete interactive Windows validation (DirectWrite, scaling, AZERTY/AltGr and process trees); headless checks do not replace this.

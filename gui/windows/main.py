@@ -1,13 +1,13 @@
 from pathlib import Path
 
-from PySide6.QtWidgets import QFileDialog, QInputDialog, QMainWindow, QMessageBox, QSplitter, QStackedWidget, QToolButton
+from PySide6.QtWidgets import QFileDialog, QInputDialog, QMainWindow, QMessageBox, QPushButton, QSplitter, QStackedWidget, QToolButton
 from PySide6.QtGui import QAction, QIcon, QKeySequence, QTextCursor, QTextDocument
 
 from PySide6.QtCore import QDir, QIODevice, QSaveFile, QTimer, Qt
 
 from core.files import TextFile, encode_text, read_text_file
 from core.paths import logos
-from gui.ui.components.editor.tabs import EditorTabs
+from gui.ui.components.editor.tabs import EditorTabs, FileEditor
 from ..views.sidebar import PiumaSidebar
 from ..views.welcome import WelcomeView
 from ..views.settings import SettingsView
@@ -15,6 +15,8 @@ from gui.ui.settings.store import Settings
 from gui.ui.components.runner.panel import RunPanel
 from gui.views.packages import PackagesView
 from gui.ui.state.recovery import RecoveryManager
+from gui.ui.state.external_files import ExternalFileMonitor
+from gui.ui.components.editor.indentation import detect_indentation
 from gui.ui.state.session import clear_session, load_session, save_session
 
 
@@ -48,6 +50,7 @@ class MainWindow(QMainWindow):
         self.tabs.auto_save_requested.connect(self.auto_save)
         self.tabs.save_requested.connect(self.save_editor)
         self.tabs.save_as_requested.connect(self.save_editor_as)
+        self.tabs.reload_requested.connect(self.reload_editor)
         self.settings.changed.connect(self.apply_workspace_settings)
         self.apply_workspace_settings()
         self.welcome.new_file_requested.connect(self.new_file)
@@ -63,6 +66,12 @@ class MainWindow(QMainWindow):
         self.problems_button.clicked.connect(self.next_problem)
         self.statusBar().addPermanentWidget(self.problems_button)
         self.problems_button.hide()
+        self.external_button = QPushButton()
+        self.external_button.setObjectName("ExternalChangeButton")
+        self.external_button.setAccessibleName("External file change — reload from disk")
+        self.external_button.clicked.connect(self.reload_file)
+        self.statusBar().addPermanentWidget(self.external_button)
+        self.external_button.hide()
         self.setWindowTitle("Piuma[*]")
 
         splitter = QSplitter(Qt.Orientation.Horizontal)
@@ -102,6 +111,9 @@ class MainWindow(QMainWindow):
         self._restore_timer.timeout.connect(self._restore_scroll)
         self.restore_session()
         self.recovery = RecoveryManager(self)
+        self.external_files = ExternalFileMonitor(self.tabs)
+        self.external_files.changed.connect(self._update_external_notice)
+        self._update_external_notice()
 
     def restore_session(self) -> None:
         if not self.settings.values["restore_session"]:
@@ -407,8 +419,66 @@ class MainWindow(QMainWindow):
         self.close_settings()
         self.tabs.add_file(file)
 
+    def _update_external_notice(self) -> None:
+        editor = self.tabs.currentWidget()
+        change = editor.external_change if editor is not None else None
+        self.external_button.setVisible(change is not None)
+        if change is not None:
+            self.external_button.setText({"changed": "Changed on disk — Reload…", "missing": "File missing — Reload…", "unreadable": "Cannot read file — Retry…"}[change.kind])
+            self.external_button.setToolTip(change.message)
+
+    def reload_file(self) -> None:
+        editor = self.tabs.currentWidget()
+        if editor is not None:
+            self.reload_editor(editor)
+
+    def reload_editor(self, editor: FileEditor) -> bool:
+        if editor.file is None:
+            return False
+        editor.auto_save.timer.stop()
+        try:
+            try:
+                file = read_text_file(editor.file.path)
+            except (UnicodeError, LookupError):
+                file = read_text_file(editor.file.path, editor.file.encoding)
+        except (OSError, ValueError, LookupError) as error:
+            QMessageBox.warning(self, "Unable to reload file", str(error))
+            editor.auto_save.configure(self.settings.values)
+            return False
+        if editor.document().isModified():
+            answer = QMessageBox.warning(
+                self, "Reload file", f"Discard unsaved changes to {editor.name} and reload the disk version?",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel,
+                QMessageBox.StandardButton.Cancel,
+            )
+            if answer != QMessageBox.StandardButton.Yes:
+                editor.auto_save.configure(self.settings.values)
+                return False
+        cursor = editor.textCursor()
+        position, anchor = cursor.position(), cursor.anchor()
+        vertical, horizontal = editor.verticalScrollBar().value(), editor.horizontalScrollBar().value()
+        editor.file = file
+        editor.set_text(file.text)
+        end = editor.document().characterCount() - 1
+        cursor = editor.textCursor()
+        cursor.setPosition(min(anchor, end))
+        cursor.setPosition(min(position, end), QTextCursor.MoveMode.KeepAnchor)
+        editor.setTextCursor(cursor)
+        editor.indentation = detect_indentation(file.text)
+        editor.apply_settings(dict(self.settings.values, **editor.indentation.as_options()))
+        editor.recovery_pending = False
+        editor.document().setModified(False)
+        editor.verticalScrollBar().setValue(vertical)
+        editor.horizontalScrollBar().setValue(horizontal)
+        editor.auto_save.configure(self.settings.values)
+        self.external_files.poll(force=True)
+        self._update_external_notice()
+        self.statusBar().showMessage(f"Reloaded {editor.name}", 3000)
+        return True
+
     def _update_title(self) -> None:
         self._update_problems()
+        self._update_external_notice()
         editor = self.tabs.currentWidget()
         self.run_panel.set_target(editor.file.path if editor and editor.file else None, editor.name if editor else None)
         self.run_panel.set_editor_tools_visible(self.workspace.currentWidget() not in (self.settings_view, self.packages_view))
@@ -462,6 +532,7 @@ class MainWindow(QMainWindow):
         else:
             clear_session(self.settings.backend)
         self._restore_timer.stop()
+        self.external_files.stop()
         self.packages_view.shutdown()
         self.run_panel.shutdown()
         for index in range(self.tabs.count()):

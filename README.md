@@ -7,7 +7,7 @@
 [![Version](https://img.shields.io/badge/version-1.0.0_beta-B2A5D3?style=flat-square&labelColor=24212B)](#project-status)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-82B8EF?style=flat-square&logo=python&logoColor=white&labelColor=24212B)](https://www.python.org/downloads/)
 [![Qt](https://img.shields.io/badge/Qt-PySide6-80C7BB?style=flat-square&logo=qt&logoColor=white&labelColor=24212B)](https://doc.qt.io/qtforpython-6/)
-[![Tests](https://img.shields.io/badge/tests-119-E5C07B?style=flat-square&labelColor=24212B)](#development)
+[![Tests](https://img.shields.io/badge/tests-128-E5C07B?style=flat-square&labelColor=24212B)](#development)
 
 **A desktop Python editor with an integrated runner and package manager.**
 
@@ -150,7 +150,9 @@ Useful references: [Python virtual environments](https://docs.python.org/3/libra
 
 **Autosave is enabled by default**, with a one-second delay after the last edit. Change the delay or disable it in Settings. Autosave applies to named files; untitled documents require their first manual save.
 
-Piuma checks for external file changes before overwriting a file. An autosave conflict leaves the document modified and reports the conflict instead of replacing the external changes.
+Piuma watches document directories and polls file metadata every two seconds for external changes, deletion and unreadable files. A permanent status-bar button for the active tab and tab tooltips report the change. Use that button or **Reload from disk** in the tab menu to reload; dirty buffers require confirmation. Reload preserves cursor/scroll positions where possible and refreshes encoding, line endings and detected indentation. Failed or cancelled reloads preserve your buffer. See the [external-change notification](docs/screenshots/external-changes.png).
+
+Piuma also checks for external file changes before overwriting a file. An autosave conflict leaves the document modified and reports the conflict instead of replacing the external changes.
 
 **Save As** is available with `Ctrl+Shift+S` or from a file tab's context menu. It preserves the document encoding and updates its name, icon, highlighting, diagnostics and autosave target. A destination already open in another tab is rejected to protect that buffer.
 
@@ -172,6 +174,10 @@ Indentation is detected when a file opens: consistently tab-indented files use t
 
 ## Recent additions
 
+- **Consistent dark rendering:** explicit backgrounds and a dark Qt palette keep sidebar widgets, notifications and dialogs dark in native and offscreen rendering.
+
+- **External changes:** notifications and explicit reload controls, with confirmation before discarding local edits.
+
 - **Crash recovery:** restore unsaved named and untitled buffers after an interrupted session, with manual conflict resolution before autosave resumes.
 
 - **File indentation:** detect tabs and common space widths without changing global preferences.
@@ -191,7 +197,7 @@ The output panel handles program input and output, but is not a full terminal em
 ### Next up
 
 - [x] Crash recovery for untitled and unsaved documents.
-- [ ] External-file change notifications and reload controls.
+- [x] External-file change notifications and reload controls.
 - [ ] Image-preview tabs for PNG, JPEG, WebP and SVG, with zoom, fit-to-window, dimensions and a transparency checkerboard (P1).
 - [ ] Find/replace and workspace search.
 - [ ] Code completion, go-to-definition and document formatting.
@@ -208,7 +214,7 @@ Crash recovery uses immutable dataclasses and atomic, validated JSON snapshots i
 python -m unittest discover -s tests -v
 ```
 
-The suite currently contains **119 tests**, covering editing, diagnostics, fonts, saving, crash recovery, execution and packages. Recovery tests include a separate process that exits abruptly without normal Qt cleanup. Package tests create temporary virtual environments and install small local fixture wheels; they do not install fixtures into your project interpreter. Qt tests use the offscreen backend for headless execution, load the bundled fonts for font assertions, and accept native Windows path separators and process line endings.
+The suite currently contains **128 tests**, covering editing, diagnostics, fonts, saving, crash recovery, execution and packages. Recovery tests include a separate process that exits abruptly without normal Qt cleanup. Package tests create temporary virtual environments and install small local fixture wheels; they do not install fixtures into your project interpreter. Qt tests use the offscreen backend for headless execution, load the bundled fonts for font assertions, and accept native Windows path separators and process line endings.
 
 ```text
 piuma/
