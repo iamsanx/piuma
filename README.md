@@ -239,7 +239,8 @@ Versions advance when a complete roadmap tier is implemented and validated: P0 â
 - [x] Image-preview tabs for PNG, JPEG, WebP and SVG, with zoom, fit-to-window, dimensions and a transparency checkerboard.
 - [x] Find/replace in the active file.
 - [ ] Workspace search.
-- [ ] Code completion, go-to-definition and document formatting.
+- [ ] Go-to-definition via **Ctrl+right-click** for local/project symbols; Python built-ins are excluded.
+- [ ] Code completion and document formatting.
 - [ ] More package-environment tools and offline dependency workflows.
 - [ ] Windows/macOS validation, release builds and CI.
 

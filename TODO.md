@@ -47,6 +47,7 @@ A working checklist for the next releases. Items below are planned work, not fea
 - [x] Detect indentation style and width from the current file (tabs or consistent 2/4/8 spaces; preferences for ambiguous files).
 - [ ] Highlight matching delimiters and add indentation guides.
 - [ ] Add document formatting and optional format-on-save.
+- [ ] Add **Ctrl+right-click** definition navigation: resolve a function or other symbol in local/project source (functions, classes, variables and imports), then open its source file at the defining line. Exclude Python built-ins; leave the cursor unchanged when no definition is found.
 - [ ] Integrate Python completion, signature help, go-to-definition and references through a language server.
 - [ ] Add multiple cursors and selection of the next matching occurrence.
 - [ ] Make keyboard shortcuts discoverable and configurable.
