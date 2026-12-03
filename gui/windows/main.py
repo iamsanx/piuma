@@ -60,8 +60,8 @@ class MainWindow(QMainWindow):
         self.packages_view = PackagesView(self.run_panel)
         self.workspace.addWidget(self.packages_view)
         self.search_view = WorkspaceSearchView(self.workspace_documents)
-        self.workspace.addWidget(self.search_view)
-        self.search_view.close_requested.connect(self.close_settings)
+        self.sidebar.set_search_view(self.search_view)
+        self.search_view.close_requested.connect(self.sidebar.show_explorer)
         self.search_view.result_requested.connect(self.open_workspace_hit)
         self.sidebar.folder_changed.connect(self.search_view.set_workspace)
         self.search_view.set_workspace(self.sidebar.model.rootPath())
@@ -100,7 +100,11 @@ class MainWindow(QMainWindow):
         self.external_button.hide()
         self.setWindowTitle("Piuma[*]")
 
+        self._sidebar_width = 240
+        self._search_sidebar_opened = False
         splitter = QSplitter(Qt.Orientation.Horizontal)
+        self.main_splitter = splitter
+        self.sidebar.panel_visibility_changed.connect(self._sidebar_visibility_changed)
         splitter.addWidget(self.sidebar)
         splitter.addWidget(self.run_panel)
 
@@ -274,19 +278,34 @@ class MainWindow(QMainWindow):
 
     def open_workspace_search(self) -> None:
         editor = self.tabs.current_editor()
-        selected = editor.textCursor().selectedText() if editor is not None and self.workspace.currentWidget() is self.tabs else ""
+        selected = editor.textCursor().selectedText() if editor is not None and editor.hasFocus() and self.workspace.currentWidget() is self.tabs else ""
         self.sidebar.btn_settings.setChecked(False)
         self.sidebar.activity_bar.packages.setChecked(False)
-        self.sidebar.activity_bar.search.setChecked(True)
-        self.workspace.setCurrentWidget(self.search_view)
+        self.close_settings()
+        self.sidebar.show_search()
+        if not self._search_sidebar_opened:
+            self._search_sidebar_opened = True
+            sizes = self.main_splitter.sizes()
+            total = sum(sizes) or self.width()
+            if sizes[0] < 320:
+                self._sidebar_width = min(360, max(260, total // 3))
+                self.main_splitter.setSizes([self._sidebar_width, max(1, total - self._sidebar_width)])
         self.search_view.activate(selected)
         self._update_title()
+
+    def _sidebar_visibility_changed(self, visible: bool) -> None:
+        sizes = self.main_splitter.sizes()
+        total = sum(sizes) or self.width()
+        if not visible:
+            self._sidebar_width = max(sizes[0], 240)
+        width = self._sidebar_width if visible else 44
+        self.main_splitter.setSizes([width, max(1, total - width)])
 
     def toggle_workspace_search(self) -> None:
         if self.sidebar.activity_bar.search.isChecked():
             self.open_workspace_search()
         else:
-            self.close_settings()
+            self.sidebar.hide_panel()
 
     def open_workspace_hit(self, hit: WorkspaceHit) -> None:
         root = Path(self.sidebar.model.rootPath()).resolve()
@@ -324,7 +343,7 @@ class MainWindow(QMainWindow):
         self.statusBar().showMessage(f"Search result: {hit.path.name}:{hit.line}", 5000)
 
     def open_packages(self) -> None:
-        self.sidebar.activity_bar.search.setChecked(False)
+        self.sidebar.show_explorer()
         self.sidebar.btn_settings.setChecked(False)
         self.sidebar.activity_bar.packages.setChecked(True)
         self.workspace.setCurrentWidget(self.packages_view)
@@ -338,7 +357,7 @@ class MainWindow(QMainWindow):
             self.close_settings()
 
     def open_settings(self) -> None:
-        self.sidebar.activity_bar.search.setChecked(False)
+        self.sidebar.show_explorer()
         self.sidebar.activity_bar.packages.setChecked(False)
         self.workspace.setCurrentWidget(self.settings_view)
         self.sidebar.btn_settings.setChecked(True)
@@ -346,7 +365,6 @@ class MainWindow(QMainWindow):
         self.settings_view.search.setFocus()
 
     def close_settings(self) -> None:
-        self.sidebar.activity_bar.search.setChecked(False)
         self.sidebar.activity_bar.packages.setChecked(False)
         self.sidebar.btn_settings.setChecked(False)
         self.workspace.setCurrentWidget(self.tabs if self.tabs.count() else self.welcome)
@@ -376,7 +394,7 @@ class MainWindow(QMainWindow):
             self.open_file(path)
 
     def close_file(self) -> None:
-        if self.workspace.currentWidget() in (self.settings_view, self.packages_view, self.search_view):
+        if self.workspace.currentWidget() in (self.settings_view, self.packages_view):
             self.close_settings()
             return
         self.tabs.close_tab(self.tabs.currentIndex())
@@ -589,16 +607,12 @@ class MainWindow(QMainWindow):
         return True
 
     def _update_title(self) -> None:
-        self.find_panel.set_context_visible(self.workspace.currentWidget() not in (self.settings_view, self.packages_view, self.search_view))
+        self.find_panel.set_context_visible(self.workspace.currentWidget() not in (self.settings_view, self.packages_view))
         self._update_problems()
         self._update_external_notice()
         editor = self.tabs.currentWidget()
         self.run_panel.set_target(editor.file.path if editor and editor.file else None, editor.name if editor else None)
-        self.run_panel.set_editor_tools_visible(self.workspace.currentWidget() not in (self.settings_view, self.packages_view, self.search_view))
-        if self.workspace.currentWidget() is self.search_view:
-            self.setWindowTitle("Search | Piuma")
-            self.setWindowModified(False)
-            return
+        self.run_panel.set_editor_tools_visible(self.workspace.currentWidget() not in (self.settings_view, self.packages_view))
         if self.workspace.currentWidget() is self.packages_view:
             self.setWindowTitle("Packages | Piuma")
             self.setWindowModified(False)

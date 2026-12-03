@@ -45,6 +45,7 @@ A working checklist for the next releases. Items below are planned work, not fea
 - [x] Search across a workspace and open results at the matching line.
   - [x] Add bounded, cancellable search with Git ignore rules and open-buffer snapshots.
   - [x] Add the results view and safe file/line navigation, with stale-result rejection and Unicode match selection.
+  - [x] Move search into a compact sidebar that keeps the editor visible; add live queries, highlighted snippets, file counts and single-click navigation.
 - [ ] Add a quick file picker and a command palette.
 - [ ] Add explorer actions for new files, new folders, rename, move and delete.
 - [x] Detect indentation style and width from the current file (tabs or consistent 2/4/8 spaces; preferences for ambiguous files).

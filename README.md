@@ -7,7 +7,7 @@
 [![Version](https://img.shields.io/badge/version-1.0.0_beta-B2A5D3?style=flat-square&labelColor=24212B)](#project-status)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-82B8EF?style=flat-square&logo=python&logoColor=white&labelColor=24212B)](https://www.python.org/downloads/)
 [![Qt](https://img.shields.io/badge/Qt-PySide6-80C7BB?style=flat-square&logo=qt&logoColor=white&labelColor=24212B)](https://doc.qt.io/qtforpython-6/)
-[![Tests](https://img.shields.io/badge/tests-195-E5C07B?style=flat-square&labelColor=24212B)](#development)
+[![Tests](https://img.shields.io/badge/tests-200-E5C07B?style=flat-square&labelColor=24212B)](#development)
 
 **A desktop Python editor with an integrated runner and package manager.**
 
@@ -68,7 +68,7 @@ After the initial source installation, these workflows do not require a separate
 | **Editor** | Single-click file opening, movable tabs, custom SVG file icons, line numbers and an active-line highlight. |
 | **Syntax highlighting** | Pygments language detection and a dark palette, with whole-document tokenization to preserve multiline strings and comments. |
 | **Definition navigation** | Ctrl+right-click resolves Python project functions, classes, variables and imports, including unsaved named buffers. Built-ins are skipped. |
-| **Workspace search** | Ctrl+Shift+F searches text files with case, whole-word and regex options, grouped results, cancellation and open-buffer snapshots. |
+| **Workspace search** | VS Code-style sidebar search keeps the editor visible, with live results, compact matching options, grouped counts and highlighted snippets. |
 | **Find/replace** | Active-file search with case, whole-word and Python regex options, match highlighting, wrapped navigation and undoable replacements. |
 | **Editing tools** | Automatic bracket and quote pairs, selection wrapping, detected file indentation, line duplication, line movement and comment toggling for supported file types. |
 | **Python diagnostics** | Ruff checks for undefined names, syntax errors and common mistakes. Errors appear in the gutter, under the code and beside the affected line. |
@@ -194,7 +194,7 @@ Indentation is detected when a file opens: consistently tab-indented files use t
 
 ## Search the project
 
-Press **Ctrl+Shift+F** or choose the magnifying-glass activity button. Enter a query, choose **Match case**, **Whole word** or **Regex**, then press **Search** or Enter. Results are grouped by file and show line/column positions. Double-click a match or select it and press Enter to open and select the occurrence. **Cancel** stops an active search; partial results remain available. See the [workspace search capture](docs/screenshots/workspace-search.png).
+Press **Ctrl+Shift+F** or choose the magnifying-glass activity button to open **Search in the left sidebar**, with the editor staying visible on the right. Type a query: results update after a 300 ms pause, or immediately with Enter. The `Aa`, `ab` and `.*` input buttons control case, whole-word and regex matching; header buttons refresh or cancel the search. Results are grouped by file with match counts and highlighted snippets, including matches deep inside long lines. Click a result or press Enter to open and select its occurrence without closing the search. Choose Explorer to return to the file tree, or click the active Search icon to collapse the sidebar; the query and results are preserved. Resize the sidebar with its divider. See the [sidebar search capture](docs/screenshots/workspace-search.png).
 
 Search includes unsaved named buffers without saving them. Git ignore rules are used when Git is available; explicitly open named buffers are included even when ignored or deleted on disk. Known environment/cache directories, Git metadata, symlinks, binary files and unreadable text are skipped. Opening a stale result reports a message instead of moving to an outdated location. A matching SVG opens its text source, replacing an existing read-only preview tab for that path.
 
@@ -284,7 +284,7 @@ Crash recovery uses immutable dataclasses and atomic, validated JSON snapshots i
 python -m unittest discover -s tests -v
 ```
 
-The suite currently contains **195 tests**, covering editing, diagnostics, fonts, saving, crash recovery, execution and packages. Recovery tests include a separate process that exits abruptly without normal Qt cleanup. Package tests create temporary virtual environments and install small local fixture wheels; they do not install fixtures into your project interpreter. Qt tests use the offscreen backend for headless execution, load the bundled fonts for font assertions, and accept native Windows path separators and process line endings.
+The suite currently contains **200 tests**, covering editing, diagnostics, fonts, saving, crash recovery, execution and packages. Recovery tests include a separate process that exits abruptly without normal Qt cleanup. Package tests create temporary virtual environments and install small local fixture wheels; they do not install fixtures into your project interpreter. Qt tests use the offscreen backend for headless execution, load the bundled fonts for font assertions, and accept native Windows path separators and process line endings.
 
 ```text
 piuma/

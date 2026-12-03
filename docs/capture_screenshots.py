@@ -172,7 +172,13 @@ def main() -> None:
             wait_until(lambda: window.search_view.job is None)
             if len(window.search_view.last_result.hits) != 3:
                 raise RuntimeError("The demo project search did not return the expected matches.")
+            result = window.search_view.results.topLevelItem(1).child(1)
+            QTest.mouseClick(window.search_view.results.viewport(), Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier,
+                             window.search_view.results.visualItemRect(result).center())
+            if window.tabs.current_editor().textCursor().selectedText() != "calculate_total":
+                raise RuntimeError("The search result click did not select its source match.")
             capture(window, "workspace-search")
+            window.sidebar.show_explorer()
             window.close_settings()
             window.open_file(str(paths.project / "diagnostics_demo.py"))
             editor = window.tabs.current_editor()

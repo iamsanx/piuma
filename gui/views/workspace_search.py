@@ -3,14 +3,23 @@ import threading
 from collections.abc import Callable
 from pathlib import Path
 
-from PySide6.QtCore import QObject, QRunnable, Qt, QThreadPool, Signal, Slot
+from PySide6.QtCore import (
+    QFileInfo,
+    QObject,
+    QRunnable,
+    Qt,
+    QThreadPool,
+    QTimer,
+    Signal,
+    Slot,
+)
+from PySide6.QtGui import QResizeEvent
 from PySide6.QtWidgets import (
-    QCheckBox,
     QHBoxLayout,
-    QHeaderView,
     QLabel,
     QLineEdit,
-    QPushButton,
+    QSizePolicy,
+    QToolButton,
     QTreeWidget,
     QTreeWidgetItem,
     QVBoxLayout,
@@ -24,6 +33,13 @@ from core.workspace_search import (
     WorkspaceSearchResult,
     search_workspace,
 )
+from gui.ui.components.search.results import (
+    COUNT_ROLE,
+    SearchResultDelegate,
+    preview_for_hit,
+)
+from gui.ui.icons.files import PiumaFileIconProvider
+from gui.ui.icons.svg import load_icon
 
 logger = logging.getLogger(__name__)
 
@@ -49,6 +65,35 @@ class WorkspaceSearchJob(QRunnable):
         self.signals.finished.emit(self.generation, result)
 
 
+class SearchField(QLineEdit):
+    def __init__(self) -> None:
+        super().__init__()
+        self.setMinimumWidth(0)
+        self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
+        self.setTextMargins(0, 0, 88, 0)
+        self.case = self._option("Aa", "Match case")
+        self.words = self._option("ab", "Match whole word")
+        word_font = self.words.font()
+        word_font.setUnderline(True)
+        self.words.setFont(word_font)
+        self.regex = self._option(".*", "Use regular expression")
+
+    def _option(self, text: str, tooltip: str) -> QToolButton:
+        button = QToolButton(self)
+        button.setObjectName("SearchOption")
+        button.setText(text)
+        button.setToolTip(tooltip)
+        button.setAccessibleName(tooltip)
+        button.setCheckable(True)
+        button.setFixedSize(26, 24)
+        return button
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        super().resizeEvent(event)
+        for index, button in enumerate((self.case, self.words, self.regex)):
+            button.move(self.width() - 84 + index * 27, (self.height() - 24) // 2)
+
+
 class WorkspaceSearchView(QWidget):
     close_requested = Signal()
     result_requested = Signal(object)
@@ -65,60 +110,68 @@ class WorkspaceSearchView(QWidget):
         self.last_result = WorkspaceSearchResult()
         self.setObjectName("WorkspaceSearch")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-        title = QLabel("Search in project")
+        self.debounce = QTimer(self)
+        self.debounce.setSingleShot(True)
+        self.debounce.setInterval(300)
+        self.debounce.timeout.connect(self.search)
+        self.icon_provider = PiumaFileIconProvider()
+        title = QLabel("SEARCH")
         title.setObjectName("WorkspaceSearchTitle")
-        back = QPushButton("Back to editor")
-        back.clicked.connect(self.close_requested.emit)
+        self.search_button = QToolButton()
+        self.search_button.setIcon(load_icon("refresh.svg", "#ABA3B6"))
+        self.search_button.setToolTip("Search again · Enter")
+        self.search_button.setAccessibleName("Search again")
+        self.search_button.clicked.connect(self.search)
+        self.cancel_button = QToolButton()
+        self.cancel_button.setIcon(load_icon("stop.svg", "#ABA3B6"))
+        self.cancel_button.setToolTip("Cancel search")
+        self.cancel_button.setAccessibleName("Cancel search")
+        self.cancel_button.setEnabled(False)
+        self.cancel_button.clicked.connect(self.cancel_search)
+        close = QToolButton()
+        close.setIcon(load_icon("close.svg", "#ABA3B6"))
+        close.setToolTip("Return to Explorer")
+        close.setAccessibleName("Return to Explorer")
+        close.clicked.connect(self.close_requested.emit)
         heading = QHBoxLayout()
         heading.addWidget(title)
         heading.addStretch()
-        heading.addWidget(back)
+        heading.addWidget(self.search_button)
+        heading.addWidget(self.cancel_button)
+        heading.addWidget(close)
         self.folder = QLabel()
         self.folder.setTextFormat(Qt.TextFormat.PlainText)
-        self.folder.setWordWrap(True)
-        self.query = QLineEdit()
-        self.query.setPlaceholderText("Search text or regular expression")
+        self.folder.setObjectName("SearchFolder")
+        self.folder.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
+        self.query = SearchField()
+        self.query.setPlaceholderText("Search")
         self.query.setAccessibleName("Search across workspace files")
         self.query.returnPressed.connect(self.search)
         self.query.textChanged.connect(self._query_changed)
-        self.search_button = QPushButton("Search")
-        self.search_button.clicked.connect(self.search)
-        self.cancel_button = QPushButton("Cancel")
-        self.cancel_button.setEnabled(False)
-        self.cancel_button.clicked.connect(self.cancel_search)
-        search_row = QHBoxLayout()
-        search_row.addWidget(self.query, 1)
-        search_row.addWidget(self.search_button)
-        search_row.addWidget(self.cancel_button)
-        self.case = QCheckBox("Match case")
-        self.words = QCheckBox("Whole word")
-        self.regex = QCheckBox("Regex")
-        options = QHBoxLayout()
+        self.case, self.words, self.regex = self.query.case, self.query.words, self.query.regex
         for control in (self.case, self.words, self.regex):
-            options.addWidget(control)
             control.toggled.connect(self._query_changed)
-        options.addStretch()
-        self.status = QLabel("Enter a query and press Search.")
+        self.status = QLabel("Type to search in project.")
         self.status.setTextFormat(Qt.TextFormat.PlainText)
         self.status.setWordWrap(True)
         self.status.setAccessibleName("Workspace search status")
         self.results = QTreeWidget()
-        self.results.setHeaderLabels(["File / match", "Line", "Column"])
-        self.results.setAccessibleName("Workspace search results; double-click or press Enter to open")
+        self.results.setColumnCount(1)
+        self.results.setHeaderHidden(True)
+        self.results.setMinimumWidth(0)
+        self.results.setAccessibleName("Workspace search results; click or press Enter to open")
         self.results.setUniformRowHeights(True)
-        self.results.setIndentation(18)
-        self.results.header().setStretchLastSection(False)
-        self.results.header().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
-        self.results.header().setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
-        self.results.header().setSectionResizeMode(2, QHeaderView.ResizeMode.ResizeToContents)
+        self.results.setIndentation(14)
+        self.results.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.results.setItemDelegate(SearchResultDelegate(self.results))
+        self.results.itemClicked.connect(self._activate_result)
         self.results.itemActivated.connect(self._activate_result)
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(28, 24, 28, 24)
-        layout.setSpacing(12)
+        layout.setContentsMargins(10, 10, 10, 0)
+        layout.setSpacing(10)
         layout.addLayout(heading)
         layout.addWidget(self.folder)
-        layout.addLayout(search_row)
-        layout.addLayout(options)
+        layout.addWidget(self.query)
         layout.addWidget(self.status)
         layout.addWidget(self.results, 1)
         self.set_workspace(self.root)
@@ -128,15 +181,19 @@ class WorkspaceSearchView(QWidget):
         if root != self.root:
             self._query_changed()
             self.root = root
-        self.folder.setText(f"Search in: {root}")
+        self.folder.setText(f"In {root.name}")
+        self.folder.setToolTip(str(root))
 
     def activate(self, selected: str = "") -> None:
         if selected and "\u2029" not in selected and len(selected) <= 200:
             self.query.setText(selected)
         self.query.setFocus()
         self.query.selectAll()
+        if self.query.text() and not self.last_result.hits and self.job is None:
+            self.debounce.start()
 
     def _query_changed(self, *_args: object) -> None:
+        self.debounce.stop()
         self.cancelled_by_user = False
         self.generation += 1
         self.pending = None
@@ -144,9 +201,12 @@ class WorkspaceSearchView(QWidget):
             self.job.cancel.set()
         self.results.clear()
         self.last_result = WorkspaceSearchResult()
-        self.status.setText("Press Search to update results.")
+        self.status.setText("Type to search in project." if not self.query.text() else "Waiting to search…")
+        if self.query.text() and self.isVisible():
+            self.debounce.start()
 
     def search(self) -> None:
+        self.debounce.stop()
         if not self.active:
             return
         self.cancelled_by_user = False
@@ -171,6 +231,7 @@ class WorkspaceSearchView(QWidget):
         QThreadPool.globalInstance().start(self.job)
 
     def cancel_search(self) -> None:
+        self.debounce.stop()
         self.cancelled_by_user = True
         self.pending = None
         if self.job is not None:
@@ -193,18 +254,24 @@ class WorkspaceSearchView(QWidget):
         groups: dict[Path, QTreeWidgetItem] = {}
         for hit in result.hits:
             if hit.path not in groups:
-                group = QTreeWidgetItem([str(hit.path.relative_to(self.root)), "", ""])
+                relative = hit.path.relative_to(self.root)
+                label = relative.name + (f"  {relative.parent}" if str(relative.parent) != "." else "")
+                group = QTreeWidgetItem([label])
+                group.setIcon(0, self.icon_provider.icon(QFileInfo(str(hit.path))))
+                group.setToolTip(0, str(hit.path))
                 self.results.addTopLevelItem(group)
                 group.setExpanded(True)
                 groups[hit.path] = group
-            item = QTreeWidgetItem([hit.preview, str(hit.line), str(hit.column + 1)])
+            item = QTreeWidgetItem([f"{hit.line}: {preview_for_hit(hit).text}"])
             item.setData(0, Qt.ItemDataRole.UserRole, hit)
             item.setToolTip(0, f"{hit.path}:{hit.line}:{hit.column + 1}")
             groups[hit.path].addChild(item)
+            groups[hit.path].setData(0, COUNT_ROLE, groups[hit.path].childCount())
         self.results.expandAll()
         suffix = " — cancelled" if result.cancelled else " — search limit reached; narrow the query" if result.truncated else ""
         skipped = f" · {result.skipped_files} skipped" if result.skipped_files else ""
-        self.status.setText(result.error or f"{len(result.hits)} matches in {len(groups)} files · {result.files_searched} files searched{skipped}{suffix}")
+        self.status.setText(result.error or f"{len(result.hits)} results in {len(groups)} files{suffix}")
+        self.status.setToolTip(f"{result.files_searched} files searched{skipped}")
 
     def _activate_result(self, item: QTreeWidgetItem, _column: int) -> None:
         hit = item.data(0, Qt.ItemDataRole.UserRole)
@@ -212,6 +279,7 @@ class WorkspaceSearchView(QWidget):
             self.result_requested.emit(hit)
 
     def shutdown(self) -> None:
+        self.debounce.stop()
         self.active = False
         self.pending = None
         self.generation += 1

@@ -10,6 +10,7 @@ Version increments follow [the milestone policy](docs/versioning.md).
 - PNG, JPEG, WebP and SVG preview tabs with zoom and transparency.
 - Consistent dark rendering and reproducible application screenshots.
 - Bounded regex execution to keep expensive searches responsive and prevent partial replacement plans.
+- VS Code-style sidebar search with the editor visible, live queries, match-count badges and highlighted snippets.
 - Workspace search with grouped results, Git ignore handling, cancellation and stale-result protection.
 - Ctrl+right-click definition navigation for Python project symbols, with unsaved buffers and stale-result protection; built-ins are excluded.
 - Find/replace in the active file with case, whole-word and regex options, Unicode-safe navigation and undoable replacements.

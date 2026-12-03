@@ -6,6 +6,7 @@ from PySide6.QtWidgets import (
     QFileSystemModel,
     QHBoxLayout,
     QLabel,
+    QStackedWidget,
     QVBoxLayout,
     QWidget,
 )
@@ -19,6 +20,7 @@ from gui.ui.icons.files import PiumaFileIconProvider
 class PiumaSidebar(QWidget):
     file_opened = Signal(str)
     folder_changed = Signal(str)
+    panel_visibility_changed = Signal(bool)
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -62,8 +64,13 @@ class PiumaSidebar(QWidget):
         explorer_layout.addWidget(self.folder_header)
         explorer_layout.addWidget(self.tree)
 
+        self.panels = QStackedWidget()
+        self.panels.setObjectName("SidebarPanels")
+        self.panels.setMinimumWidth(180)
+        self.panels.addWidget(self.explorer)
+        self.search_view: QWidget | None = None
         layout.addWidget(self.activity_bar)
-        layout.addWidget(self.explorer)
+        layout.addWidget(self.panels, 1)
 
         self.btn_explorer.clicked.connect(
             self._toggle_explorer
@@ -73,10 +80,41 @@ class PiumaSidebar(QWidget):
 
         self.set_folder(Path.cwd())
 
+    def set_search_view(self, view: QWidget) -> None:
+        self.search_view = view
+        self.panels.addWidget(view)
+
+    def show_explorer(self) -> None:
+        hidden = self.panels.isHidden()
+        self.panels.setCurrentWidget(self.explorer)
+        self.panels.show()
+        self.btn_explorer.setChecked(True)
+        self.activity_bar.search.setChecked(False)
+        if hidden:
+            self.panel_visibility_changed.emit(True)
+
+    def show_search(self) -> None:
+        if self.search_view is None:
+            return
+        hidden = self.panels.isHidden()
+        self.panels.setCurrentWidget(self.search_view)
+        self.panels.show()
+        self.btn_explorer.setChecked(False)
+        self.activity_bar.search.setChecked(True)
+        if hidden:
+            self.panel_visibility_changed.emit(True)
+
+    def hide_panel(self) -> None:
+        self.panels.hide()
+        self.btn_explorer.setChecked(False)
+        self.activity_bar.search.setChecked(False)
+        self.panel_visibility_changed.emit(False)
+
     def _toggle_explorer(self) -> None:
-        self.explorer.setVisible(
-            self.btn_explorer.isChecked()
-        )
+        if self.btn_explorer.isChecked():
+            self.show_explorer()
+        else:
+            self.hide_panel()
 
     def open_folder(self) -> None:
         folder = QFileDialog.getExistingDirectory(

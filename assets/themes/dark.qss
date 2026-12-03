@@ -961,57 +961,67 @@ QMessageBox QPushButton:hover {
 
 
 #WorkspaceSearch {
-    background: #18181B;
+    background: #1C1C1F;
     color: #E4E4E7;
 }
 
-#WorkspaceSearch QLabel, #WorkspaceSearch QCheckBox {
+#WorkspaceSearch QLabel {
     color: #CBC5D5;
     background: transparent;
 }
 
 #WorkspaceSearch #WorkspaceSearchTitle {
-    font-size: 30px;
-    font-weight: 600;
+    font-size: 11px;
+    font-weight: 500;
+    color: #B5AFBF;
 }
 
-#WorkspaceSearch QLineEdit, #WorkspaceSearch QTreeWidget {
+#WorkspaceSearch #SearchFolder {
+    color: #8F889C;
+    font-size: 11px;
+}
+
+#WorkspaceSearch QLineEdit {
     background: #201D26;
     color: #E4E4E7;
     border: 1px solid #3B3447;
     border-radius: 4px;
-    padding: 6px;
+    min-height: 26px;
+    padding: 2px 6px;
     selection-background-color: #51425E;
 }
 
-#WorkspaceSearch QPushButton {
-    background: #302939;
+#WorkspaceSearch QTreeWidget {
     color: #E4E4E7;
-    border: 1px solid #51425E;
-    border-radius: 4px;
-    padding: 6px 12px;
-}
-
-#WorkspaceSearch QPushButton:disabled {
-    color: #777782;
-}
-
-#WorkspaceSearch QHeaderView::section {
-    background: #24212B;
-    color: #BAB5C4;
+    background: transparent;
     border: none;
-    padding: 6px;
+    border-radius: 4px;
+    padding: 0;
+    outline: none;
+    selection-background-color: #3D344B;
 }
 
-#WorkspaceSearch QCheckBox::indicator {
-    width: 14px;
-    height: 14px;
-    background: #18181B;
-    border: 1px solid #675A80;
+#WorkspaceSearch QTreeWidget::item:hover {
+    background: #28242F;
+}
+
+#WorkspaceSearch QToolButton {
+    background: transparent;
+    border: none;
+    color: #B5ADBF;
     border-radius: 3px;
+    padding: 3px;
 }
 
-#WorkspaceSearch QCheckBox::indicator:checked {
-    background: #51425E;
-    image: url(__ICONS__/check.svg);
+#WorkspaceSearch QToolButton:hover {
+    background: #35303F;
+}
+
+#WorkspaceSearch QToolButton:checked {
+    background: #4C3D61;
+    color: #F1E7FF;
+}
+
+#WorkspaceSearch QToolButton:disabled {
+    color: #5D5768;
 }

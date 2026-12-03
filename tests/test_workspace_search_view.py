@@ -69,10 +69,12 @@ class WorkspaceSearchViewTests(unittest.TestCase):
         cursor.setPosition(11, QTextCursor.MoveMode.KeepAnchor)
         self.editor.setTextCursor(cursor)
         QTest.keyClick(self.editor, Qt.Key.Key_F, Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.ShiftModifier)
-        self.assertIs(self.window.workspace.currentWidget(), self.view)
+        self.assertIs(self.window.sidebar.panels.currentWidget(), self.view)
+        self.assertIs(self.window.workspace.currentWidget(), self.window.tabs)
         self.assertEqual(self.view.query.text(), "cat")
         self.assertTrue(self.window.sidebar.activity_bar.search.isChecked())
-        self.assertFalse(self.window.run_panel.toolbar.isVisible())
+        self.assertTrue(self.editor.isVisible())
+        self.assertTrue(self.window.run_panel.toolbar.isVisible())
 
     def test_results_group_files_and_open_unicode_match_on_enter(self):
         self.search()
@@ -88,6 +90,7 @@ class WorkspaceSearchViewTests(unittest.TestCase):
         self.assertEqual(opened.textCursor().selectionStart(), 3)
         self.assertEqual(opened.textCursor().selectedText(), "cat")
         self.assertFalse(opened.document().isModified())
+        self.assertTrue(self.view.isVisible())
 
     def test_unsaved_buffer_is_searched_and_reused_without_saving(self):
         self.editor.insertPlainText("# cat\n")
@@ -106,7 +109,8 @@ class WorkspaceSearchViewTests(unittest.TestCase):
         hit = next(hit for hit in self.view.last_result.hits if hit.path == self.two)
         self.two.write_text("external change", encoding="utf-8")
         self.window.open_workspace_hit(hit)
-        self.assertIs(self.window.workspace.currentWidget(), self.view)
+        self.assertIs(self.window.sidebar.panels.currentWidget(), self.view)
+        self.assertIs(self.window.workspace.currentWidget(), self.window.tabs)
         self.assertEqual(self.window.tabs.count(), 1)
         self.assertIn("result file changed", self.window.statusBar().currentMessage())
 
@@ -114,9 +118,11 @@ class WorkspaceSearchViewTests(unittest.TestCase):
         self.search()
         hit = next(hit for hit in self.view.last_result.hits if hit.path == self.one)
         self.editor.insertPlainText("changed ")
-        self.assertIs(self.window.workspace.currentWidget(), self.view)
+        self.assertIs(self.window.sidebar.panels.currentWidget(), self.view)
+        self.assertIs(self.window.workspace.currentWidget(), self.window.tabs)
         self.window.open_workspace_hit(hit)
-        self.assertIs(self.window.workspace.currentWidget(), self.view)
+        self.assertIs(self.window.sidebar.panels.currentWidget(), self.view)
+        self.assertIs(self.window.workspace.currentWidget(), self.window.tabs)
         self.assertIn("result buffer changed", self.window.statusBar().currentMessage())
 
     def test_invalid_regex_reports_error_without_results(self):
@@ -210,3 +216,38 @@ class WorkspaceSearchViewTests(unittest.TestCase):
         self.assertEqual(opened.textCursor().selectedText(), "needle")
         self.assertEqual(sum(self.window.tabs.widget(index).file.path == svg for index in range(self.window.tabs.count())), 1)
         self.assertFalse(opened.document().isModified())
+
+
+    def test_single_click_opens_match_and_keeps_search_visible(self):
+        self.search()
+        item = self.view.results.topLevelItem(1).child(0)
+        point = self.view.results.visualItemRect(item).center()
+        QTest.mouseClick(self.view.results.viewport(), Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, point)
+        self.assertEqual(self.window.tabs.current_editor().file.path, self.two)
+        self.assertTrue(self.view.isVisible())
+        self.assertTrue(self.window.tabs.current_editor().isVisible())
+        self.assertEqual(len(self.view.last_result.hits), 3)
+
+    def test_typing_runs_debounced_search(self):
+        self.window.open_workspace_search()
+        self.view.query.setText("dog")
+        self.wait(lambda: len(self.view.last_result.hits) == 1)
+        self.assertEqual(self.view.last_result.hits[0].path, self.two)
+
+    def test_explorer_switch_and_panel_toggle_preserve_query_and_results(self):
+        self.search()
+        self.window.sidebar.btn_explorer.click()
+        self.assertIs(self.window.sidebar.panels.currentWidget(), self.window.sidebar.explorer)
+        self.assertFalse(self.window.sidebar.activity_bar.search.isChecked())
+        self.window.sidebar.activity_bar.search.click()
+        self.assertTrue(self.view.isVisible())
+        self.assertEqual(self.view.query.text(), "cat")
+        self.assertEqual(len(self.view.last_result.hits), 3)
+        self.window.sidebar.activity_bar.search.click()
+        self.assertTrue(self.window.sidebar.panels.isHidden())
+        self.app.processEvents()
+        self.assertLessEqual(self.window.main_splitter.sizes()[0], 48)
+        self.window.sidebar.activity_bar.search.click()
+        self.assertTrue(self.view.isVisible())
+        self.assertGreater(self.window.main_splitter.sizes()[0], 200)
+        self.assertEqual(self.view.query.text(), "cat")
