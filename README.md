@@ -199,7 +199,7 @@ The detailed, prioritized checklist is in **[TODO.md](TODO.md)**.
 python -m unittest discover -s tests -v
 ```
 
-The suite currently contains **97 tests**, covering editing, diagnostics, fonts, saving, execution and packages. Package tests create temporary virtual environments and install small local fixture wheels; they do not install fixtures into your project interpreter. Qt tests use the offscreen backend for headless execution.
+The suite currently contains **97 tests**, covering editing, diagnostics, fonts, saving, execution and packages. Package tests create temporary virtual environments and install small local fixture wheels; they do not install fixtures into your project interpreter. Qt tests use the offscreen backend for headless execution, load the bundled fonts for font assertions, and accept native Windows path separators and process line endings.
 
 ```text
 piuma/

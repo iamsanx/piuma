@@ -62,7 +62,7 @@ class ExecutionTests(unittest.TestCase):
         output = self.finish()
         self.assertIn("hello", output)
         self.assertIn("été 😀", "".join(text for channel, text in self.output if channel == "stdout"))
-        self.assertIn("error output\n", "".join(text for channel, text in self.output if channel == "stderr"))
+        self.assertIn("error output\n", "".join(text for channel, text in self.output if channel == "stderr").replace("\r\n", "\n"))
         self.assertEqual(self.results[0][:2], (0, "success"))
 
     def test_arguments_and_working_directory(self):

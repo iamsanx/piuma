@@ -75,6 +75,11 @@ A working checklist for the next releases. Items below are planned work, not fea
 - [ ] Benchmark large files, highlighting, diagnostics and large output streams.
 - [ ] Add workspace-specific settings where global preferences are insufficient.
 
+## Validation progress
+
+- [x] Make headless tests portable to Windows: load bundled fonts, compare paths structurally and accept native subprocess line endings.
+- [ ] Complete interactive Windows validation (DirectWrite, scaling, AZERTY/AltGr and process trees); headless checks do not replace this.
+
 ## Release engineering
 
 - [ ] Choose a project license and add third-party font/icon notices.

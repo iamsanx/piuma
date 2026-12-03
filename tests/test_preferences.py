@@ -12,6 +12,7 @@ from PySide6.QtGui import QFontInfo, QTextCursor, QTextOption
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QMessageBox, QPlainTextEdit
 
+from gui.ui.styles.fonts import load_fonts
 from gui.ui.settings.store import DEFAULTS, Settings
 from gui.windows.main import MainWindow
 
@@ -20,6 +21,7 @@ class PreferencesTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.app = QApplication.instance() or QApplication([])
+        load_fonts()
 
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory()

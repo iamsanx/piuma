@@ -259,7 +259,7 @@ class DocumentTests(unittest.TestCase):
         first.setTextCursor(cursor)
         self.window.close()
         reopened = self.make_window()
-        self.assertEqual(reopened.sidebar.model.rootPath(), str(self.root))
+        self.assertEqual(Path(reopened.sidebar.model.rootPath()), self.root)
         self.assertEqual([reopened.tabs.widget(i).name for i in range(reopened.tabs.count())], ["second.py", "first.py"])
         self.assertEqual(reopened.tabs.currentWidget().name, "first.py")
         self.assertEqual(reopened.tabs.currentWidget().textCursor().position(), 12)

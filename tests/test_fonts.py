@@ -11,7 +11,7 @@ from PySide6.QtGui import QFontInfo
 from PySide6.QtWidgets import QApplication
 
 from gui.ui.settings.store import Settings
-from gui.ui.styles.fonts import editor_families, editor_font, point_size
+from gui.ui.styles.fonts import editor_families, editor_font, load_fonts, point_size
 from gui.ui.styles.theme import apply_theme
 from gui.views.settings import SettingsView
 
@@ -20,6 +20,7 @@ class FontTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.app = QApplication.instance() or QApplication([])
+        load_fonts()
 
     def test_bitmap_fonts_are_filtered_before_pitch_lookup(self):
         with patch("gui.ui.styles.fonts.QFontDatabase") as database:
