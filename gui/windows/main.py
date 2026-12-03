@@ -8,6 +8,7 @@ from PySide6.QtCore import QDir, QIODevice, QSaveFile, QTimer, Qt
 from core.files import TextFile, encode_text, read_text_file
 from core.paths import logos
 from core.version import APP_VERSION
+from gui.ui.components.editor.find import FindReplacePanel
 from gui.ui.components.editor.tabs import DocumentView, EditorTabs, FileEditor
 from gui.ui.images import IMAGE_SUFFIXES
 from gui.views.image_preview import ImagePreview
@@ -41,6 +42,8 @@ class MainWindow(QMainWindow):
         self.settings_view = SettingsView(self.settings)
         self.workspace.addWidget(self.settings_view)
         self.run_panel = RunPanel(self.workspace, self.settings, self.sidebar.model.rootPath())
+        self.find_panel = FindReplacePanel(self.tabs)
+        self.run_panel.layout().insertWidget(2, self.find_panel)
         self.packages_view = PackagesView(self.run_panel)
         self.workspace.addWidget(self.packages_view)
         self.packages_view.close_requested.connect(self.close_settings)
@@ -96,6 +99,10 @@ class MainWindow(QMainWindow):
             (QKeySequence(QKeySequence.StandardKey.Close), self.close_file),
             (QKeySequence("Ctrl+K, Ctrl+O"), self.sidebar.open_folder),
             (QKeySequence("Ctrl+,"), self.open_settings),
+            (QKeySequence(QKeySequence.StandardKey.Find), self.find_panel.open_find),
+            (QKeySequence("Ctrl+H"), self.find_panel.open_replace),
+            (QKeySequence("F3"), self.find_panel.next_match),
+            (QKeySequence("Shift+F3"), lambda: self.find_panel.next_match(True)),
             (QKeySequence("F8"), self.next_problem),
             (QKeySequence("Shift+F8"), self.previous_problem),
             (QKeySequence("F5"), self.run_file),
@@ -504,6 +511,7 @@ class MainWindow(QMainWindow):
         return True
 
     def _update_title(self) -> None:
+        self.find_panel.set_context_visible(self.workspace.currentWidget() not in (self.settings_view, self.packages_view))
         self._update_problems()
         self._update_external_notice()
         editor = self.tabs.currentWidget()
@@ -559,6 +567,7 @@ class MainWindow(QMainWindow):
             clear_session(self.settings.backend)
         self._restore_timer.stop()
         self.external_files.stop()
+        self.find_panel.timer.stop()
         self.packages_view.shutdown()
         self.run_panel.shutdown()
         for editor in self.tabs.text_editors():

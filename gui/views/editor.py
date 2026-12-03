@@ -14,6 +14,7 @@ class PiumaEditor(QPlainTextEdit):
 
         self.options = dict(DEFAULTS)
         self._diagnostic_selections = []
+        self._search_selections = []
         self.diagnostic_lines = {}
         self.diagnostic_messages = {}
         self.diagnostic_regions = []
@@ -82,7 +83,19 @@ class PiumaEditor(QPlainTextEdit):
             selection.format.setBackground(QColor("#261E25" if severity == "error" else "#26231D"))
             selection.format.setProperty(QTextFormat.Property.FullWidthSelection, True)
             selections.append(selection)
-        self.setExtraSelections(selections + self._diagnostic_selections)
+        self.setExtraSelections(selections + self._diagnostic_selections + self._search_selections)
+
+    def set_search_ranges(self, ranges: tuple[tuple[int, int], ...]) -> None:
+        selections = []
+        for start, end in ranges:
+            selection = QTextEdit.ExtraSelection()
+            selection.cursor = QTextCursor(self.document())
+            selection.cursor.setPosition(start)
+            selection.cursor.setPosition(end, QTextCursor.MoveMode.KeepAnchor)
+            selection.format.setBackground(QColor("#51452C"))
+            selections.append(selection)
+        self._search_selections = selections
+        self._highlight_current_line()
 
     def paintEvent(self, event) -> None:
         super().paintEvent(event)

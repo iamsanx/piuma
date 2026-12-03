@@ -32,8 +32,9 @@ class SearchEngineTests(unittest.TestCase):
         self.assertEqual((edits[0].start, edits[0].end, edits[0].text), (1, 2, "B"))
 
     def test_invalid_regex_and_group_reference_reject_entire_plan(self):
-        with self.assertRaises(SearchError):
-            find_matches("abc", "[", SearchOptions(regex=True))
+        for pattern in ("[", "(" * 2000):
+            with self.subTest(pattern=pattern[:20]), self.assertRaises(SearchError):
+                find_matches("abc", pattern, SearchOptions(regex=True))
         for replacement in (r"\9", r"\g<missing>"):
             with self.subTest(replacement=replacement), self.assertRaises(SearchError):
                 replacement_edits("abc abc", "abc", replacement, SearchOptions(regex=True))

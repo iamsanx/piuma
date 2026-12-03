@@ -42,7 +42,7 @@ def _pattern(query: str, options: SearchOptions) -> re.Pattern[str]:
         source = rf"(?<!\w)(?:{source})(?!\w)"
     try:
         return re.compile(source, re.MULTILINE | (0 if options.case_sensitive else re.IGNORECASE))
-    except re.error as error:
+    except (re.error, RecursionError, OverflowError) as error:
         raise SearchError(str(error)) from error
 
 
