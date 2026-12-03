@@ -1,8 +1,12 @@
+import codecs
 import json
 import os
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+from textwrap import dedent
 from unittest.mock import patch
 
 from core.recovery import (
@@ -72,6 +76,9 @@ class RecoveryStorageTests(unittest.TestCase):
                 self.store.save(self.snapshot)
             with self.assertRaises(ValueError):
                 load_snapshot(self.store.path)
+        self.assertEqual(load_snapshot(self.store.path), self.snapshot)
+        with self.assertRaises(ValueError):
+            self.store.save(RecoverySnapshot("", (RecoveryDocument("one", "text"),) * 1001))
         self.assertEqual(load_snapshot(self.store.path), self.snapshot)
 
 
@@ -242,3 +249,87 @@ class RecoveryWindowTests(unittest.TestCase):
             reopened, _ = self.reopen()
         self.assertTrue(source.exists())
         self.assertEqual(reopened.tabs.currentWidget().text(), "unsaved café 😀")
+
+
+    def test_actual_process_exit_leaves_recoverable_snapshot_and_stale_lock(self):
+        script = dedent("""
+            import os, sys
+            from PySide6.QtCore import QSettings
+            from PySide6.QtWidgets import QApplication
+            from gui.ui.settings.store import Settings
+            from gui.windows.main import MainWindow
+            app = QApplication([])
+            window = MainWindow("test", Settings(backend=QSettings(sys.argv[1], QSettings.Format.IniFormat)))
+            app.processEvents()
+            window.new_file()
+            window.tabs.currentWidget().insertPlainText("work from terminated process")
+            assert window.recovery.checkpoint()
+            os._exit(37)
+        """)
+        result = subprocess.run([sys.executable, "-c", script, self.backend.fileName()],
+                                capture_output=True, timeout=20, check=False)
+        self.assertEqual(result.returncode, 37, result.stderr.decode(errors="replace"))
+        directory = self.window.recovery.store.directory
+        self.assertEqual(len(list(directory.glob("*.json"))), 1)
+        reopened, prompt = self.reopen()
+        prompt.assert_called_once()
+        self.assertEqual(reopened.tabs.currentWidget().text(), "work from terminated process")
+
+    def test_missing_named_file_restores_buffer_without_recreating_disk_file(self):
+        path = self.root / "missing.py"
+        path.write_text("original")
+        self.window.open_file(str(path))
+        editor = self.window.tabs.currentWidget()
+        editor.insertPlainText("local ")
+        self.interrupt()
+        path.unlink()
+        reopened, _ = self.reopen()
+        restored = reopened.tabs.currentWidget()
+        self.assertEqual(restored.file.path, path)
+        self.assertIn("local", restored.text())
+        self.assertFalse(path.exists())
+        self.assertTrue(restored.document().isModified())
+
+    def test_multiple_snapshots_for_one_file_keep_both_versions(self):
+        path = str(self.root / "shared.py")
+        for name, text in (("first", "first version"), ("second", "second version")):
+            store = RecoveryStore(self.window.recovery.store.directory)
+            store.save(RecoverySnapshot(str(self.root), (RecoveryDocument(name, text, path, disk_data=b"original"),)))
+        reopened, prompt = self.reopen()
+        self.assertEqual(prompt.call_count, 2)
+        editors = [reopened.tabs.widget(i) for i in range(reopened.tabs.count())]
+        self.assertEqual({editor.text() for editor in editors}, {"first version", "second version"})
+        self.assertEqual(sum(editor.file is not None for editor in editors), 1)
+        self.assertTrue(all(editor.document().isModified() for editor in editors))
+
+    def test_recovery_preserves_encoding_bom_and_line_endings(self):
+        path = self.root / "unicode.txt"
+        path.write_bytes(codecs.BOM_UTF16_BE + "café\r\n".encode("utf-16-be"))
+        self.window.open_file(str(path))
+        editor = self.window.tabs.currentWidget()
+        editor.selectAll()
+        editor.insertPlainText("été\n")
+        self.interrupt()
+        reopened, _ = self.reopen()
+        restored = reopened.tabs.currentWidget()
+        self.assertTrue(reopened.save_editor(restored))
+        self.assertEqual(path.read_bytes(), codecs.BOM_UTF16_BE + "été\r\n".encode("utf-16-be"))
+
+    def test_checkpoint_error_retains_previous_copy_and_retries(self):
+        editor = self.edit_untitled("first")
+        editor.insertPlainText(" second")
+        with patch("core.recovery.os.replace", side_effect=OSError("disk full")):
+            self.assertFalse(self.window.recovery.checkpoint())
+        self.assertEqual(load_snapshot(self.window.recovery.store.path).documents[0].text, "first")
+        self.assertTrue(self.window.recovery.checkpoint())
+        self.assertEqual(load_snapshot(self.window.recovery.store.path).documents[0].text, "first second")
+
+    def test_cleanup_error_cancels_shutdown_and_keeps_recovery_live(self):
+        self.edit_untitled()
+        with patch.object(self.window.recovery.store, "clear", side_effect=OSError("denied")), patch(
+            "gui.ui.components.editor.tabs.QMessageBox.warning", return_value=QMessageBox.StandardButton.Discard,
+        ):
+            self.assertFalse(self.window.close())
+        self.assertTrue(self.window.recovery.timer.isActive())
+        self.assertIsNotNone(self.window.recovery.lock)
+        self.assertTrue(self.window.recovery.store.path.exists())

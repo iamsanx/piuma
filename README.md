@@ -7,7 +7,7 @@
 [![Version](https://img.shields.io/badge/version-1.0.0_beta-B2A5D3?style=flat-square&labelColor=24212B)](#project-status)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-82B8EF?style=flat-square&logo=python&logoColor=white&labelColor=24212B)](https://www.python.org/downloads/)
 [![Qt](https://img.shields.io/badge/Qt-PySide6-80C7BB?style=flat-square&logo=qt&logoColor=white&labelColor=24212B)](https://doc.qt.io/qtforpython-6/)
-[![Tests](https://img.shields.io/badge/tests-113-E5C07B?style=flat-square&labelColor=24212B)](#development)
+[![Tests](https://img.shields.io/badge/tests-119-E5C07B?style=flat-square&labelColor=24212B)](#development)
 
 **A desktop Python editor with an integrated runner and package manager.**
 
@@ -162,7 +162,7 @@ Session restoration reopens saved files from disk. **Crash recovery** separately
 
 On the next launch, choose **Yes** to recover, **No** to discard the recovery copy, or **Cancel** to keep it for a later launch. Recovered documents remain modified; save each manually to resolve any disk conflict and resume its autosave. Recovery does not overwrite project files. Normal saves, explicit tab discards and successful application shutdown remove the corresponding recovery data.
 
-Snapshots contain document text and the original disk baseline in the local application-data recovery directory (beside settings when using an INI backend). Each snapshot is limited to 64 MiB. Unreadable snapshots are retained and reported in the status bar; an unavailable recovery directory also produces a status message. Active instances keep separate locked snapshots.
+Snapshots contain document text and the original disk baseline in the local application-data recovery directory (beside settings when using an INI backend). Each snapshot is limited to 64 MiB. Unreadable snapshots are retained and reported in the status bar; an unavailable recovery directory also produces a status message. Active instances keep separate locked snapshots. See the [startup recovery dialog](docs/screenshots/recovery.png).
 
 Preferences are stored through Qt's `QSettings`. Interpreter selection and program arguments are remembered per workspace. The folder chosen as the working directory controls how relative paths are resolved when a script runs.
 
@@ -208,7 +208,7 @@ Crash recovery uses immutable dataclasses and atomic, validated JSON snapshots i
 python -m unittest discover -s tests -v
 ```
 
-The suite currently contains **113 tests**, covering editing, diagnostics, fonts, saving, execution and packages. Package tests create temporary virtual environments and install small local fixture wheels; they do not install fixtures into your project interpreter. Qt tests use the offscreen backend for headless execution, load the bundled fonts for font assertions, and accept native Windows path separators and process line endings.
+The suite currently contains **119 tests**, covering editing, diagnostics, fonts, saving, crash recovery, execution and packages. Recovery tests include a separate process that exits abruptly without normal Qt cleanup. Package tests create temporary virtual environments and install small local fixture wheels; they do not install fixtures into your project interpreter. Qt tests use the offscreen backend for headless execution, load the bundled fonts for font assertions, and accept native Windows path separators and process line endings.
 
 ```text
 piuma/

@@ -92,6 +92,8 @@ class RecoveryStore:
         self.path = directory / f"{uuid4().hex}.json"
 
     def save(self, snapshot: RecoverySnapshot) -> None:
+        if len(snapshot.documents) > 1000:
+            raise RecoveryFormatError("Too many recovery documents.")
         records = []
         for document in snapshot.documents:
             records.append({

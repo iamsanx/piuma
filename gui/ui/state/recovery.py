@@ -16,6 +16,7 @@ from core.recovery import (
 )
 
 if TYPE_CHECKING:
+    from gui.ui.components.editor.tabs import FileEditor
     from gui.windows.main import MainWindow
 
 
@@ -153,7 +154,7 @@ class RecoveryManager(QObject):
                 window.sidebar.set_folder(Path(snapshot.workspace))
         except (OSError, ValueError):
             pass
-        restored = []
+        restored: list[FileEditor] = []
         for document in snapshot.documents:
             index = window.tabs.find_file(document.path) if document.path else -1
             editor = window.tabs.widget(index) if index >= 0 else None
