@@ -3,11 +3,13 @@
 import io
 import os
 import re
+import sys
 import tempfile
 import threading
 import tokenize
 from dataclasses import dataclass
 from pathlib import Path
+from types import ModuleType
 
 MAX_SOURCE_BYTES = 2 * 1024 * 1024
 MAX_PROJECT_BYTES = 32 * 1024 * 1024
@@ -90,9 +92,31 @@ def _sources(request: DefinitionRequest, root: Path) -> dict[Path, str]:
     return sources
 
 
-def resolve_definition(request: DefinitionRequest) -> DefinitionResult:
+def _load_jedi() -> ModuleType:
+    # Jedi's import raises the process-wide recursion limit. Preserve the host
+    # editor's limit: nested regex compilation can overflow the Windows stack.
+    previous_limit = sys.getrecursionlimit()
     try:
         import jedi
+        return jedi
+    finally:
+        if sys.getrecursionlimit() != previous_limit:
+            sys.setrecursionlimit(previous_limit)
+
+
+def initialize_definition_engine() -> bool:
+    """Load optional analysis support on the GUI thread before handling input."""
+    with _ANALYSIS_LOCK:
+        try:
+            _load_jedi()
+        except ImportError:
+            return False
+    return True
+
+
+def resolve_definition(request: DefinitionRequest) -> DefinitionResult:
+    try:
+        jedi = _load_jedi()
     except ImportError:
         return DefinitionResult(message="Definition navigation requires Jedi. Install requirements.txt with Piuma's Python interpreter.")
     root, source_path = request.workspace.resolve(), request.source.path.resolve()

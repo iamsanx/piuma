@@ -24,7 +24,7 @@ os.environ.setdefault("QT_SCALE_FACTOR", "1")
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from PySide6.QtCore import QSettings, QTimer
+from PySide6.QtCore import QSettings, Qt, QTimer
 from PySide6.QtGui import QTextCursor
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QMessageBox
@@ -47,7 +47,8 @@ class DemoPaths:
 def wait_until(condition: Callable[[], bool], seconds: float = 25) -> None:
     deadline = time.monotonic() + seconds
     while not condition() and time.monotonic() < deadline:
-        QTest.qWait(20)
+        QApplication.instance().processEvents()
+        time.sleep(0.01)
     if not condition():
         raise RuntimeError("Timed out waiting for the demonstration workflow.")
 
@@ -103,6 +104,16 @@ def create_demo(root: Path) -> DemoPaths:
         '    return f"Hello, {name}!"\n\n'
         'print(greet(user_name))\n', encoding="utf-8",
     )
+    (project / "math_tools.py").write_text(
+        '# A project function, opened from another Python file.\n\n'
+        'def calculate_total(values):\n'
+        '    return sum(values)\n', encoding="utf-8",
+    )
+    (project / "navigation_demo.py").write_text(
+        'from math_tools import calculate_total\n\n'
+        'result = calculate_total([12, 18, 24])\n'
+        'print(result)\n', encoding="utf-8",
+    )
     shutil.copyfile(ROOT / "assets" / "logos" / "piuma.svg", project / "piuma.svg")
     environment = root / "demo-environment"
     venv.EnvBuilder(with_pip=True).create(environment)
@@ -146,6 +157,15 @@ def main() -> None:
             window.find_panel.next_match()
             capture(window, "find-replace")
             window.find_panel.close_search()
+            window.open_file(str(paths.project / "navigation_demo.py"))
+            navigation = window.tabs.current_editor()
+            cursor = QTextCursor(navigation.document().findBlockByNumber(2))
+            cursor.setPosition(cursor.position() + 15)
+            QTest.mouseClick(navigation.viewport(), Qt.MouseButton.RightButton, Qt.KeyboardModifier.ControlModifier, navigation.cursorRect(cursor).center())
+            wait_until(lambda: window.definitions.job is None)
+            if window.tabs.current_editor().file.path != paths.project / "math_tools.py":
+                raise RuntimeError("Definition navigation did not reach the local source file.")
+            capture(window, "definitions")
             window.open_file(str(paths.project / "diagnostics_demo.py"))
             editor = window.tabs.current_editor()
             wait_until(lambda: editor.diagnostics.state == "ready")

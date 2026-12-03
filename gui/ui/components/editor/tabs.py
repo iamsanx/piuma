@@ -54,6 +54,7 @@ class EditorTabs(QTabWidget):
     save_requested = Signal(object)
     save_as_requested = Signal(object)
     reload_requested = Signal(object)
+    definition_requested = Signal(object, int, int)
 
     def __init__(self, settings=None, parent: QWidget | None = None):
         super().__init__(parent)
@@ -93,6 +94,7 @@ class EditorTabs(QTabWidget):
         editor.document().modificationChanged.connect(
             lambda modified: self._modified(editor, modified)
         )
+        editor.definition_requested.connect(lambda line, column: self.definition_requested.emit(editor, line, column))
         editor.auto_save.save_requested.connect(self.auto_save_requested.emit)
         editor.diagnostics.changed.connect(self.diagnostics_changed.emit)
         self._add_view(editor)

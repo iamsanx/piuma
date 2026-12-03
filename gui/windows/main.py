@@ -19,6 +19,7 @@ from gui.ui.settings.store import Settings
 from gui.ui.components.runner.panel import RunPanel
 from gui.views.packages import PackagesView
 from gui.ui.state.recovery import RecoveryManager
+from gui.ui.state.definitions import DefinitionController
 from gui.ui.state.external_files import ExternalFileMonitor
 from gui.ui.components.editor.indentation import detect_indentation
 from gui.ui.state.session import clear_session, load_session, save_session
@@ -124,6 +125,7 @@ class MainWindow(QMainWindow):
         self.external_files = ExternalFileMonitor(self.tabs)
         self.external_files.changed.connect(self._update_external_notice)
         self._update_external_notice()
+        self.definitions = DefinitionController(self)
 
     def restore_session(self) -> None:
         if not self.settings.values["restore_session"]:
@@ -568,6 +570,7 @@ class MainWindow(QMainWindow):
         self._restore_timer.stop()
         self.external_files.stop()
         self.find_panel.timer.stop()
+        self.definitions.stop()
         self.packages_view.shutdown()
         self.run_panel.shutdown()
         for editor in self.tabs.text_editors():

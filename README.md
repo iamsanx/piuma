@@ -7,7 +7,7 @@
 [![Version](https://img.shields.io/badge/version-1.0.0_beta-B2A5D3?style=flat-square&labelColor=24212B)](#project-status)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-82B8EF?style=flat-square&logo=python&logoColor=white&labelColor=24212B)](https://www.python.org/downloads/)
 [![Qt](https://img.shields.io/badge/Qt-PySide6-80C7BB?style=flat-square&logo=qt&logoColor=white&labelColor=24212B)](https://doc.qt.io/qtforpython-6/)
-[![Tests](https://img.shields.io/badge/tests-165-E5C07B?style=flat-square&labelColor=24212B)](#development)
+[![Tests](https://img.shields.io/badge/tests-175-E5C07B?style=flat-square&labelColor=24212B)](#development)
 
 **A desktop Python editor with an integrated runner and package manager.**
 
@@ -67,6 +67,7 @@ After the initial source installation, these workflows do not require a separate
 | **Images** | Open PNG, JPEG, WebP and SVG in read-only preview tabs, with dimensions, transparency checkerboard, zoom, fit and reload. |
 | **Editor** | Single-click file opening, movable tabs, custom SVG file icons, line numbers and an active-line highlight. |
 | **Syntax highlighting** | Pygments language detection and a dark palette, with whole-document tokenization to preserve multiline strings and comments. |
+| **Definition navigation** | Ctrl+right-click resolves Python project functions, classes, variables and imports, including unsaved named buffers. Built-ins are skipped. |
 | **Find/replace** | Active-file search with case, whole-word and Python regex options, match highlighting, wrapped navigation and undoable replacements. |
 | **Editing tools** | Automatic bracket and quote pairs, selection wrapping, detected file indentation, line duplication, line movement and comment toggling for supported file types. |
 | **Python diagnostics** | Ruff checks for undefined names, syntax errors and common mistakes. Errors appear in the gutter, under the code and beside the affected line. |
@@ -135,6 +136,7 @@ Useful references: [Python virtual environments](https://docs.python.org/3/libra
 
 | Shortcut | Action |
 | :--- | :--- |
+| `Ctrl+right-click` on a Python symbol | Open its project definition; built-ins are skipped |
 | `Ctrl+F` | Find in the active file |
 | `Ctrl+H` | Find and replace in the active file |
 | `F3` / `Shift+F3` | Next / previous search match, wrapping at file boundaries |
@@ -188,6 +190,14 @@ Mixed line endings are preserved on unchanged lines. Edited and inserted lines u
 
 Indentation is detected when a file opens: consistently tab-indented files use tabs; space-indented files use a common width of 2, 4 or 8. Blank lines and comment-only lines beginning with `#` are ignored. Ambiguous files and new documents use your preferences. Detection is local to each tab; changing an indentation preference explicitly overrides that value in open tabs.
 
+## Go to a project definition
+
+**Ctrl+right-click** a Python function, class, variable or imported project symbol to open its definition at the source file and line. Built-ins, the standard library, external packages, syntax keywords and unresolved names leave the cursor unchanged. Multiple possible definitions open a choice dialog that can be cancelled.
+
+Analysis uses the open workspace, including `src/` layouts and relative imports. Named open buffers contribute their unsaved text, and untitled Python code can navigate its own definitions. No source document is saved or executed by navigation. Analysis runs in the background; switching tabs, changing the source/workspace, closing the source tab or changing a target buffer prevents an outdated jump. See the [definition navigation capture](docs/screenshots/definitions.png).
+
+Temporary snapshots exclude virtual environments, caches, Git metadata and symlinks. Analysis is bounded to 2,000 Python files, 2 MiB per file and 32 MiB total; reaching a limit reports a status message and leaves the cursor unchanged. Install `requirements.txt` with Piuma's interpreter if the status bar reports that Jedi is unavailable.
+
 ## Find and replace
 
 Press **Ctrl+F** to search the active text document, or **Ctrl+H** to show replacement controls. A single-line selection seeds the query. Toggle **Match case**, **Whole word** and **Regex** as needed; **Next / Previous** or **F3 / Shift+F3** wrap around the file. **Escape** closes the panel. Search highlights coexist with diagnostics and do not modify the document.
@@ -205,6 +215,8 @@ Use **+ / −**, **100%**, **Fit**, or **Ctrl+mouse wheel** to zoom. **Ctrl++ / 
 Preview limits are 64 MiB per raster source, 40 megapixels per decoded raster and 4 MiB per SVG source. Unsupported or corrupt files report an error without replacing existing tabs.
 
 ## Recent additions
+
+- **Project definitions:** Ctrl+right-click navigation with unsaved-buffer support and stale-result protection.
 
 - **Find/replace:** active-file search, case/word/regex options, match highlights and replacements that can be undone.
 
@@ -239,7 +251,7 @@ Versions advance when a complete roadmap tier is implemented and validated: P0 �
 - [x] Image-preview tabs for PNG, JPEG, WebP and SVG, with zoom, fit-to-window, dimensions and a transparency checkerboard.
 - [x] Find/replace in the active file.
 - [ ] Workspace search.
-- [ ] Go-to-definition via **Ctrl+right-click** for local/project symbols; Python built-ins are excluded.
+- [x] Go-to-definition via **Ctrl+right-click** for local/project symbols; Python built-ins are excluded.
 - [ ] Code completion and document formatting.
 - [ ] More package-environment tools and offline dependency workflows.
 - [ ] Windows/macOS validation, release builds and CI.
@@ -248,7 +260,7 @@ The detailed, prioritized checklist is in **[TODO.md](TODO.md)**.
 
 ## Development
 
-`core/definitions.py` resolves Python project definitions against bounded, temporary source snapshots; the editor gesture is being integrated.
+`core/definitions.py` resolves project definitions using Jedi and immutable request/result dataclasses. `gui/ui/state/definitions.py` schedules background analysis and rejects stale results.
 
 `core/search.py` provides typed search results and validates replacement plans before the UI changes a document.
 
@@ -258,7 +270,7 @@ Crash recovery uses immutable dataclasses and atomic, validated JSON snapshots i
 python -m unittest discover -s tests -v
 ```
 
-The suite currently contains **165 tests**, covering editing, diagnostics, fonts, saving, crash recovery, execution and packages. Recovery tests include a separate process that exits abruptly without normal Qt cleanup. Package tests create temporary virtual environments and install small local fixture wheels; they do not install fixtures into your project interpreter. Qt tests use the offscreen backend for headless execution, load the bundled fonts for font assertions, and accept native Windows path separators and process line endings.
+The suite currently contains **175 tests**, covering editing, diagnostics, fonts, saving, crash recovery, execution and packages. Recovery tests include a separate process that exits abruptly without normal Qt cleanup. Package tests create temporary virtual environments and install small local fixture wheels; they do not install fixtures into your project interpreter. Qt tests use the offscreen backend for headless execution, load the bundled fonts for font assertions, and accept native Windows path separators and process line endings.
 
 ```text
 piuma/
@@ -275,7 +287,7 @@ piuma/
 
 Represent structured domain data with typed dataclasses (or validated models where needed), and annotate new function inputs and return values. Convert to dictionaries at existing UI/settings boundaries.
 
-Regenerate every README screenshot with `python docs/capture_screenshots.py`. The script uses the application’s dark theme, temporary preferences and a temporary Python environment. It runs a real Python script and installs a small local demo wheel without downloading packages. Review all nine images in `docs/screenshots/` after capture.
+Regenerate every README screenshot with `python docs/capture_screenshots.py`. The script uses the application’s dark theme, temporary preferences and a temporary Python environment. It runs a real Python script and installs a small local demo wheel without downloading packages. Review all ten images in `docs/screenshots/` after capture.
 
 Keep reusable UI code under `gui/ui/`, visible application text in English and icons in SVG. Changes to editing, saving or process behavior should include tests for the affected workflow. Update screenshots when the interface changes.
 

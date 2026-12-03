@@ -9,6 +9,7 @@ Version increments follow [the milestone policy](docs/versioning.md).
 - External-file notifications and explicit, safe reloading.
 - PNG, JPEG, WebP and SVG preview tabs with zoom and transparency.
 - Consistent dark rendering and reproducible application screenshots.
+- Ctrl+right-click definition navigation for Python project symbols, with unsaved buffers and stale-result protection; built-ins are excluded.
 - Find/replace in the active file with case, whole-word and regex options, Unicode-safe navigation and undoable replacements.
 - Central application version shared with Qt metadata and network user agents.
 

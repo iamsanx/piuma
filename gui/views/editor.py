@@ -1,4 +1,5 @@
-from PySide6.QtGui import QColor, QPainter, QTextCursor, QTextFormat, QTextOption
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QColor, QContextMenuEvent, QMouseEvent, QPainter, QTextCursor, QTextFormat, QTextOption
 from PySide6.QtWidgets import QPlainTextEdit, QTextEdit, QWidget
 
 from gui.ui.components.editor.commands import EditorCommands
@@ -9,9 +10,12 @@ from gui.ui.diagnostics.annotations import paint_annotations
 
 
 class PiumaEditor(QPlainTextEdit):
+    definition_requested = Signal(int, int)
+
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
 
+        self._definition_context_menu = False
         self.options = dict(DEFAULTS)
         self._diagnostic_selections = []
         self._search_selections = []
@@ -96,6 +100,28 @@ class PiumaEditor(QPlainTextEdit):
             selections.append(selection)
         self._search_selections = selections
         self._highlight_current_line()
+
+    def mousePressEvent(self, event: QMouseEvent) -> None:
+        modifiers = event.modifiers()
+        if (event.button() == Qt.MouseButton.RightButton
+                and modifiers & Qt.KeyboardModifier.ControlModifier
+                and not modifiers & (Qt.KeyboardModifier.AltModifier | Qt.KeyboardModifier.MetaModifier)):
+            cursor = self.cursorForPosition(event.position().toPoint())
+            prefix = cursor.block().text().encode("utf-16-le")[:cursor.positionInBlock() * 2]
+            column = len(prefix.decode("utf-16-le", errors="ignore"))
+            self._definition_context_menu = True
+            self.definition_requested.emit(cursor.blockNumber() + 1, column)
+            event.accept()
+            return
+        self._definition_context_menu = False
+        super().mousePressEvent(event)
+
+    def contextMenuEvent(self, event: QContextMenuEvent) -> None:
+        if self._definition_context_menu and event.reason() == QContextMenuEvent.Reason.Mouse:
+            self._definition_context_menu = False
+            event.accept()
+            return
+        super().contextMenuEvent(event)
 
     def paintEvent(self, event) -> None:
         super().paintEvent(event)

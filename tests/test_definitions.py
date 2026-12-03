@@ -1,3 +1,4 @@
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -20,7 +21,9 @@ class DefinitionResolverTests(unittest.TestCase):
         text = "value = 1\ndef outer(value):\n    return value\nclass Item:\n    pass\nouter(value)\nItem()\n"
         for line, column, expected in ((3, 13, 2), (6, 2, 2), (6, 8, 1), (7, 2, 4)):
             with self.subTest(line=line, column=column):
+                previous_limit = sys.getrecursionlimit()
                 result = self.resolve(text, line, column)
+                self.assertEqual(sys.getrecursionlimit(), previous_limit)
                 self.assertEqual(len(result.locations), 1, result.message)
                 self.assertEqual(result.locations[0].line, expected)
                 self.assertEqual(result.locations[0].path, self.path)
@@ -43,7 +46,7 @@ class DefinitionResolverTests(unittest.TestCase):
         self.assertEqual([(item.path, item.line) for item in result.locations], [(package / "helpers.py", 1)])
 
     def test_builtins_comments_keywords_and_unknown_names_do_not_resolve(self):
-        for text, line, column in (("len([])", 1, 1), ("# hello", 1, 4), ("if True:\n    pass", 1, 1), ("unknown()", 1, 3)):
+        for text, line, column in (("len([])", 1, 1), ("# hello", 1, 4), ("if True:\n    pass", 1, 1), ("unknown()", 1, 3), ("from math import sqrt\nsqrt(1)", 2, 2), ("from absent import greet\ngreet()", 2, 2)):
             with self.subTest(text=text):
                 self.assertEqual(self.resolve(text, line, column).locations, ())
         result = self.resolve("def len(items):\n    return 1\nlen([])", 3, 1)
