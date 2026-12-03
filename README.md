@@ -7,7 +7,7 @@
 [![Version](https://img.shields.io/badge/version-1.0.0_beta-B2A5D3?style=flat-square&labelColor=24212B)](#project-status)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-82B8EF?style=flat-square&logo=python&logoColor=white&labelColor=24212B)](https://www.python.org/downloads/)
 [![Qt](https://img.shields.io/badge/Qt-PySide6-80C7BB?style=flat-square&logo=qt&logoColor=white&labelColor=24212B)](https://doc.qt.io/qtforpython-6/)
-[![Tests](https://img.shields.io/badge/tests-138-E5C07B?style=flat-square&labelColor=24212B)](#development)
+[![Tests](https://img.shields.io/badge/tests-144-E5C07B?style=flat-square&labelColor=24212B)](#development)
 
 **A desktop Python editor with an integrated runner and package manager.**
 
@@ -231,13 +231,15 @@ The detailed, prioritized checklist is in **[TODO.md](TODO.md)**.
 
 ## Development
 
+`core/search.py` provides the typed search/replacement planner; its editor controls are being implemented.
+
 Crash recovery uses immutable dataclasses and atomic, validated JSON snapshots in `core/recovery.py`; `gui/ui/state/recovery.py` handles periodic capture, instance locks and startup restoration.
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
-The suite currently contains **138 tests**, covering editing, diagnostics, fonts, saving, crash recovery, execution and packages. Recovery tests include a separate process that exits abruptly without normal Qt cleanup. Package tests create temporary virtual environments and install small local fixture wheels; they do not install fixtures into your project interpreter. Qt tests use the offscreen backend for headless execution, load the bundled fonts for font assertions, and accept native Windows path separators and process line endings.
+The suite currently contains **144 tests**, covering editing, diagnostics, fonts, saving, crash recovery, execution and packages. Recovery tests include a separate process that exits abruptly without normal Qt cleanup. Package tests create temporary virtual environments and install small local fixture wheels; they do not install fixtures into your project interpreter. Qt tests use the offscreen backend for headless execution, load the bundled fonts for font assertions, and accept native Windows path separators and process line endings.
 
 ```text
 piuma/

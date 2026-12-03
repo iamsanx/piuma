@@ -39,6 +39,8 @@ A working checklist for the next releases. Items below are planned work, not fea
 
 - [x] Open PNG, JPEG, WebP and SVG files from the explorer in image-preview tabs, with zoom, fit-to-window, pixel dimensions, a checkerboard transparency background, reload and session restoration.
 - [ ] Find and replace in the active file, with case, whole-word and regex options.
+  - [x] Add a typed search engine and validate full replacement plans before editing.
+  - [ ] Connect search controls, highlights, shortcuts and undoable replacements.
 - [ ] Search across a workspace and open results at the matching line.
 - [ ] Add a quick file picker and a command palette.
 - [ ] Add explorer actions for new files, new folders, rename, move and delete.
