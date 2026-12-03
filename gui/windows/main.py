@@ -1,28 +1,40 @@
 from pathlib import Path
 
-from PySide6.QtWidgets import QFileDialog, QInputDialog, QMainWindow, QMessageBox, QPushButton, QSplitter, QStackedWidget, QToolButton
+from PySide6.QtCore import QDir, QIODevice, QSaveFile, Qt, QTimer
 from PySide6.QtGui import QAction, QIcon, QKeySequence, QTextCursor, QTextDocument
-
-from PySide6.QtCore import QDir, QIODevice, QSaveFile, QTimer, Qt
+from PySide6.QtWidgets import (
+    QFileDialog,
+    QInputDialog,
+    QMainWindow,
+    QMessageBox,
+    QPushButton,
+    QSplitter,
+    QStackedWidget,
+    QToolButton,
+)
 
 from core.files import TextFile, encode_text, read_text_file
 from core.paths import logos
+from core.search import utf16_offsets
 from core.version import APP_VERSION
+from core.workspace_search import WorkspaceDocument, WorkspaceHit
 from gui.ui.components.editor.find import FindReplacePanel
+from gui.ui.components.editor.indentation import detect_indentation
 from gui.ui.components.editor.tabs import DocumentView, EditorTabs, FileEditor
-from gui.ui.images import IMAGE_SUFFIXES
-from gui.views.image_preview import ImagePreview
-from ..views.sidebar import PiumaSidebar
-from ..views.welcome import WelcomeView
-from ..views.settings import SettingsView
-from gui.ui.settings.store import Settings
 from gui.ui.components.runner.panel import RunPanel
-from gui.views.packages import PackagesView
-from gui.ui.state.recovery import RecoveryManager
+from gui.ui.images import IMAGE_SUFFIXES
+from gui.ui.settings.store import Settings
 from gui.ui.state.definitions import DefinitionController
 from gui.ui.state.external_files import ExternalFileMonitor
-from gui.ui.components.editor.indentation import detect_indentation
+from gui.ui.state.recovery import RecoveryManager
 from gui.ui.state.session import clear_session, load_session, save_session
+from gui.views.image_preview import ImagePreview
+from gui.views.packages import PackagesView
+from gui.views.workspace_search import WorkspaceSearchView
+
+from ..views.settings import SettingsView
+from ..views.sidebar import PiumaSidebar
+from ..views.welcome import WelcomeView
 
 
 class MainWindow(QMainWindow):
@@ -47,6 +59,13 @@ class MainWindow(QMainWindow):
         self.run_panel.layout().insertWidget(2, self.find_panel)
         self.packages_view = PackagesView(self.run_panel)
         self.workspace.addWidget(self.packages_view)
+        self.search_view = WorkspaceSearchView(self.workspace_documents)
+        self.workspace.addWidget(self.search_view)
+        self.search_view.close_requested.connect(self.close_settings)
+        self.search_view.result_requested.connect(self.open_workspace_hit)
+        self.sidebar.folder_changed.connect(self.search_view.set_workspace)
+        self.search_view.set_workspace(self.sidebar.model.rootPath())
+        self.sidebar.activity_bar.search.clicked.connect(self.toggle_workspace_search)
         self.packages_view.close_requested.connect(self.close_settings)
         self.sidebar.activity_bar.packages.clicked.connect(self.toggle_packages)
         self.run_panel.run_requested.connect(self.run_file)
@@ -102,6 +121,7 @@ class MainWindow(QMainWindow):
             (QKeySequence("Ctrl+,"), self.open_settings),
             (QKeySequence(QKeySequence.StandardKey.Find), self.find_panel.open_find),
             (QKeySequence("Ctrl+H"), self.find_panel.open_replace),
+            (QKeySequence("Ctrl+Shift+F"), self.open_workspace_search),
             (QKeySequence("F3"), self.find_panel.next_match),
             (QKeySequence("Shift+F3"), lambda: self.find_panel.next_match(True)),
             (QKeySequence("F8"), self.next_problem),
@@ -191,9 +211,8 @@ class MainWindow(QMainWindow):
         if editor.file and editor.file.path.suffix.lower() not in {".py", ".pyw"}:
             self.statusBar().showMessage("Open a Python file to run.", 3000)
             return
-        if editor.file is None or editor.document().isModified():
-            if not self.save_editor(editor, default_suffix=".py"):
-                return
+        if (editor.file is None or editor.document().isModified()) and not self.save_editor(editor, default_suffix=".py"):
+            return
         if editor.file.path.suffix.lower() not in {".py", ".pyw"}:
             self.statusBar().showMessage("Save the file with a .py extension to run it.", 4000)
             return
@@ -250,7 +269,62 @@ class MainWindow(QMainWindow):
         self.close_settings()
         self.tabs.add_file()
 
+    def workspace_documents(self) -> tuple[WorkspaceDocument, ...]:
+        return tuple(WorkspaceDocument(editor.file.path, editor.text()) for editor in self.tabs.text_editors() if editor.file is not None)
+
+    def open_workspace_search(self) -> None:
+        editor = self.tabs.current_editor()
+        selected = editor.textCursor().selectedText() if editor is not None and self.workspace.currentWidget() is self.tabs else ""
+        self.sidebar.btn_settings.setChecked(False)
+        self.sidebar.activity_bar.packages.setChecked(False)
+        self.sidebar.activity_bar.search.setChecked(True)
+        self.workspace.setCurrentWidget(self.search_view)
+        self.search_view.activate(selected)
+        self._update_title()
+
+    def toggle_workspace_search(self) -> None:
+        if self.sidebar.activity_bar.search.isChecked():
+            self.open_workspace_search()
+        else:
+            self.close_settings()
+
+    def open_workspace_hit(self, hit: WorkspaceHit) -> None:
+        root = Path(self.sidebar.model.rootPath()).resolve()
+        if not hit.path.is_relative_to(root):
+            self.statusBar().showMessage("The workspace changed. Search again to refresh results.", 6000)
+            return
+        index = self.tabs.find_file(hit.path)
+        view = self.tabs.widget(index) if index >= 0 else None
+        if isinstance(view, FileEditor):
+            editor = view
+            if editor.text() != hit.source_text:
+                self.statusBar().showMessage("The result buffer changed. Search again to refresh results.", 6000)
+                return
+        else:
+            try:
+                file = read_text_file(hit.path)
+            except (OSError, ValueError, LookupError) as error:
+                self.statusBar().showMessage(f"Unable to open the result: {error}", 6000)
+                return
+            if file.text.replace("\r\n", "\n").replace("\r", "\n") != hit.source_text:
+                self.statusBar().showMessage("The result file changed. Search again to refresh results.", 6000)
+                return
+            if view is not None:
+                self.tabs.close_tab(index)
+            editor = self.tabs.add_file(file)
+        offsets = utf16_offsets(hit.source_text)
+        cursor = editor.textCursor()
+        cursor.setPosition(offsets[hit.start])
+        cursor.setPosition(offsets[hit.end], QTextCursor.MoveMode.KeepAnchor)
+        self.close_settings()
+        self.tabs.setCurrentWidget(editor)
+        editor.setTextCursor(cursor)
+        editor.centerCursor()
+        editor.setFocus()
+        self.statusBar().showMessage(f"Search result: {hit.path.name}:{hit.line}", 5000)
+
     def open_packages(self) -> None:
+        self.sidebar.activity_bar.search.setChecked(False)
         self.sidebar.btn_settings.setChecked(False)
         self.sidebar.activity_bar.packages.setChecked(True)
         self.workspace.setCurrentWidget(self.packages_view)
@@ -264,6 +338,7 @@ class MainWindow(QMainWindow):
             self.close_settings()
 
     def open_settings(self) -> None:
+        self.sidebar.activity_bar.search.setChecked(False)
         self.sidebar.activity_bar.packages.setChecked(False)
         self.workspace.setCurrentWidget(self.settings_view)
         self.sidebar.btn_settings.setChecked(True)
@@ -271,6 +346,7 @@ class MainWindow(QMainWindow):
         self.settings_view.search.setFocus()
 
     def close_settings(self) -> None:
+        self.sidebar.activity_bar.search.setChecked(False)
         self.sidebar.activity_bar.packages.setChecked(False)
         self.sidebar.btn_settings.setChecked(False)
         self.workspace.setCurrentWidget(self.tabs if self.tabs.count() else self.welcome)
@@ -300,7 +376,7 @@ class MainWindow(QMainWindow):
             self.open_file(path)
 
     def close_file(self) -> None:
-        if self.workspace.currentWidget() in (self.settings_view, self.packages_view):
+        if self.workspace.currentWidget() in (self.settings_view, self.packages_view, self.search_view):
             self.close_settings()
             return
         self.tabs.close_tab(self.tabs.currentIndex())
@@ -513,12 +589,16 @@ class MainWindow(QMainWindow):
         return True
 
     def _update_title(self) -> None:
-        self.find_panel.set_context_visible(self.workspace.currentWidget() not in (self.settings_view, self.packages_view))
+        self.find_panel.set_context_visible(self.workspace.currentWidget() not in (self.settings_view, self.packages_view, self.search_view))
         self._update_problems()
         self._update_external_notice()
         editor = self.tabs.currentWidget()
         self.run_panel.set_target(editor.file.path if editor and editor.file else None, editor.name if editor else None)
-        self.run_panel.set_editor_tools_visible(self.workspace.currentWidget() not in (self.settings_view, self.packages_view))
+        self.run_panel.set_editor_tools_visible(self.workspace.currentWidget() not in (self.settings_view, self.packages_view, self.search_view))
+        if self.workspace.currentWidget() is self.search_view:
+            self.setWindowTitle("Search | Piuma")
+            self.setWindowModified(False)
+            return
         if self.workspace.currentWidget() is self.packages_view:
             self.setWindowTitle("Packages | Piuma")
             self.setWindowModified(False)
@@ -571,6 +651,7 @@ class MainWindow(QMainWindow):
         self.external_files.stop()
         self.find_panel.timer.stop()
         self.definitions.stop()
+        self.search_view.shutdown()
         self.packages_view.shutdown()
         self.run_panel.shutdown()
         for editor in self.tabs.text_editors():

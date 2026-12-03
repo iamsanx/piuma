@@ -1,12 +1,20 @@
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QColor, QContextMenuEvent, QMouseEvent, QPainter, QTextCursor, QTextFormat, QTextOption
+from PySide6.QtGui import (
+    QColor,
+    QContextMenuEvent,
+    QMouseEvent,
+    QPainter,
+    QTextCursor,
+    QTextFormat,
+    QTextOption,
+)
 from PySide6.QtWidgets import QPlainTextEdit, QTextEdit, QWidget
 
 from gui.ui.components.editor.commands import EditorCommands
 from gui.ui.components.editor.line_numbers import LineNumbers
+from gui.ui.diagnostics.annotations import paint_annotations
 from gui.ui.settings.store import DEFAULTS
 from gui.ui.styles.fonts import editor_font
-from gui.ui.diagnostics.annotations import paint_annotations
 
 
 class PiumaEditor(QPlainTextEdit):

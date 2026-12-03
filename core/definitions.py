@@ -74,7 +74,7 @@ def _sources(request: DefinitionRequest, root: Path) -> dict[Path, str]:
             if not set(relative.parts[:-1]) & EXCLUDED_DIRECTORIES:
                 sources[relative] = _normalized(buffer.text)
     for folder, directories, filenames in os.walk(root, followlinks=False):
-        directories[:] = sorted(name for name in directories if name not in EXCLUDED_DIRECTORIES and not (Path(folder) / name).is_symlink())
+        directories[:] = sorted(name for name in directories if name not in EXCLUDED_DIRECTORIES and not (Path(folder) / name).is_symlink() and (Path(folder) / name).resolve() == (Path(folder) / name).absolute())
         for name in sorted(filenames):
             path = Path(folder) / name
             if path.suffix.lower() not in PYTHON_SUFFIXES or path.is_symlink() or path.relative_to(root) in sources:

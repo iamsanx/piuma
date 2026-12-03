@@ -68,7 +68,7 @@ def _project_paths(root: Path) -> Iterator[Path]:
         except (OSError, subprocess.TimeoutExpired):
             pass
     for folder, directories, filenames in os.walk(root, followlinks=False):
-        directories[:] = sorted(name for name in directories if name not in EXCLUDED_DIRECTORIES and not (Path(folder) / name).is_symlink())
+        directories[:] = sorted(name for name in directories if name not in EXCLUDED_DIRECTORIES and not (Path(folder) / name).is_symlink() and (Path(folder) / name).resolve() == (Path(folder) / name).absolute())
         for name in sorted(filenames):
             yield Path(folder) / name
 
@@ -132,7 +132,10 @@ def search_workspace(request: WorkspaceSearchRequest, cancel: threading.Event | 
         text = text.replace("\r\n", "\n").replace("\r", "\n")
         searched += 1
         starts = [0] + [index + 1 for index, char in enumerate(text) if char == "\n"]
-        matches = find_matches(text, request.query, request.options)
+        try:
+            matches = find_matches(text, request.query, request.options)
+        except SearchError as error:
+            return WorkspaceSearchResult(tuple(hits), searched, skipped, truncated=True, error=f"{path.name}: {error}")
         for match in matches.matches:
             if cancel is not None and cancel.is_set():
                 return result(cancelled=True)

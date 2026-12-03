@@ -958,3 +958,60 @@ QMessageBox QPushButton:hover {
     background: #51425E;
     image: url(__ICONS__/check.svg);
 }
+
+
+#WorkspaceSearch {
+    background: #18181B;
+    color: #E4E4E7;
+}
+
+#WorkspaceSearch QLabel, #WorkspaceSearch QCheckBox {
+    color: #CBC5D5;
+    background: transparent;
+}
+
+#WorkspaceSearch #WorkspaceSearchTitle {
+    font-size: 30px;
+    font-weight: 600;
+}
+
+#WorkspaceSearch QLineEdit, #WorkspaceSearch QTreeWidget {
+    background: #201D26;
+    color: #E4E4E7;
+    border: 1px solid #3B3447;
+    border-radius: 4px;
+    padding: 6px;
+    selection-background-color: #51425E;
+}
+
+#WorkspaceSearch QPushButton {
+    background: #302939;
+    color: #E4E4E7;
+    border: 1px solid #51425E;
+    border-radius: 4px;
+    padding: 6px 12px;
+}
+
+#WorkspaceSearch QPushButton:disabled {
+    color: #777782;
+}
+
+#WorkspaceSearch QHeaderView::section {
+    background: #24212B;
+    color: #BAB5C4;
+    border: none;
+    padding: 6px;
+}
+
+#WorkspaceSearch QCheckBox::indicator {
+    width: 14px;
+    height: 14px;
+    background: #18181B;
+    border: 1px solid #675A80;
+    border-radius: 3px;
+}
+
+#WorkspaceSearch QCheckBox::indicator:checked {
+    background: #51425E;
+    image: url(__ICONS__/check.svg);
+}

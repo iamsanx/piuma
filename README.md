@@ -7,7 +7,7 @@
 [![Version](https://img.shields.io/badge/version-1.0.0_beta-B2A5D3?style=flat-square&labelColor=24212B)](#project-status)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-82B8EF?style=flat-square&logo=python&logoColor=white&labelColor=24212B)](https://www.python.org/downloads/)
 [![Qt](https://img.shields.io/badge/Qt-PySide6-80C7BB?style=flat-square&logo=qt&logoColor=white&labelColor=24212B)](https://doc.qt.io/qtforpython-6/)
-[![Tests](https://img.shields.io/badge/tests-183-E5C07B?style=flat-square&labelColor=24212B)](#development)
+[![Tests](https://img.shields.io/badge/tests-195-E5C07B?style=flat-square&labelColor=24212B)](#development)
 
 **A desktop Python editor with an integrated runner and package manager.**
 
@@ -68,6 +68,7 @@ After the initial source installation, these workflows do not require a separate
 | **Editor** | Single-click file opening, movable tabs, custom SVG file icons, line numbers and an active-line highlight. |
 | **Syntax highlighting** | Pygments language detection and a dark palette, with whole-document tokenization to preserve multiline strings and comments. |
 | **Definition navigation** | Ctrl+right-click resolves Python project functions, classes, variables and imports, including unsaved named buffers. Built-ins are skipped. |
+| **Workspace search** | Ctrl+Shift+F searches text files with case, whole-word and regex options, grouped results, cancellation and open-buffer snapshots. |
 | **Find/replace** | Active-file search with case, whole-word and Python regex options, match highlighting, wrapped navigation and undoable replacements. |
 | **Editing tools** | Automatic bracket and quote pairs, selection wrapping, detected file indentation, line duplication, line movement and comment toggling for supported file types. |
 | **Python diagnostics** | Ruff checks for undefined names, syntax errors and common mistakes. Errors appear in the gutter, under the code and beside the affected line. |
@@ -137,6 +138,7 @@ Useful references: [Python virtual environments](https://docs.python.org/3/libra
 | Shortcut | Action |
 | :--- | :--- |
 | `Ctrl+right-click` on a Python symbol | Open its project definition; built-ins are skipped |
+| `Ctrl+Shift+F` | Search across the workspace |
 | `Ctrl+F` | Find in the active file |
 | `Ctrl+H` | Find and replace in the active file |
 | `F3` / `Shift+F3` | Next / previous search match, wrapping at file boundaries |
@@ -190,6 +192,14 @@ Mixed line endings are preserved on unchanged lines. Edited and inserted lines u
 
 Indentation is detected when a file opens: consistently tab-indented files use tabs; space-indented files use a common width of 2, 4 or 8. Blank lines and comment-only lines beginning with `#` are ignored. Ambiguous files and new documents use your preferences. Detection is local to each tab; changing an indentation preference explicitly overrides that value in open tabs.
 
+## Search the project
+
+Press **Ctrl+Shift+F** or choose the magnifying-glass activity button. Enter a query, choose **Match case**, **Whole word** or **Regex**, then press **Search** or Enter. Results are grouped by file and show line/column positions. Double-click a match or select it and press Enter to open and select the occurrence. **Cancel** stops an active search; partial results remain available. See the [workspace search capture](docs/screenshots/workspace-search.png).
+
+Search includes unsaved named buffers without saving them. Git ignore rules are used when Git is available; explicitly open named buffers are included even when ignored or deleted on disk. Known environment/cache directories, Git metadata, symlinks, binary files and unreadable text are skipped. Opening a stale result reports a message instead of moving to an outdated location. A matching SVG opens its text source, replacing an existing read-only preview tab for that path.
+
+Each scan is limited to 5,000 candidate files, 2 MiB per file, 32 MiB of text and 1,000 matches. The status shows skipped files, cancellation or a reached limit; narrow the query when needed. Files without a detectable supported encoding are skipped. Regex matching has a per-file deadline so costly expressions can be interrupted with a status message.
+
 ## Go to a project definition
 
 **Ctrl+right-click** a Python function, class, variable or imported project symbol to open its definition at the source file and line. Built-ins, the standard library, external packages, syntax keywords and unresolved names leave the cursor unchanged. Multiple possible definitions open a choice dialog that can be cancelled.
@@ -202,7 +212,7 @@ Temporary snapshots exclude virtual environments, caches, Git metadata and symli
 
 Press **Ctrl+F** to search the active text document, or **Ctrl+H** to show replacement controls. A single-line selection seeds the query. Toggle **Match case**, **Whole word** and **Regex** as needed; **Next / Previous** or **F3 / Shift+F3** wrap around the file. **Escape** closes the panel. Search highlights coexist with diagnostics and do not modify the document.
 
-Regex mode uses Python regular expressions with multiline anchors. Replacement templates support numbered groups such as `\1` and named groups such as `\g<name>`; plain search treats replacement backslashes literally. **Replace** edits the selected match, or selects the next match if the selection is unrelated. **Replace all** validates every replacement first and groups the edits into one undo action. Invalid expressions or group references leave the buffer intact. Navigation shows up to 10,000 matches; narrow larger result sets before replacing.
+Regex mode uses Python-style regular expressions with multiline anchors. Matching uses the compatible `regex` engine with a 250 ms deadline per file/operation; an expensive expression reports an error without applying a partial replacement. Replacement templates support numbered groups such as `\1` and named groups such as `\g<name>`; plain search treats replacement backslashes literally. **Replace** edits the selected match, or selects the next match if the selection is unrelated. **Replace all** validates every replacement first and groups the edits into one undo action. Invalid expressions or group references leave the buffer intact. Navigation shows up to 10,000 matches; narrow larger result sets before replacing.
 
 Search follows the active text tab and hides for images, Settings and Packages. See the [find/replace interface](docs/screenshots/find-replace.png).
 
@@ -215,6 +225,8 @@ Use **+ / −**, **100%**, **Fit**, or **Ctrl+mouse wheel** to zoom. **Ctrl++ / 
 Preview limits are 64 MiB per raster source, 40 megapixels per decoded raster and 4 MiB per SVG source. Unsupported or corrupt files report an error without replacing existing tabs.
 
 ## Recent additions
+
+- **Workspace search:** grouped results, cancellation, Git ignore handling and safe navigation to matches.
 
 - **Project definitions:** Ctrl+right-click navigation with unsaved-buffer support and stale-result protection.
 
@@ -240,7 +252,7 @@ Preview limits are 64 MiB per raster source, 40 megapixels per decoded raster an
 
 **1.0.0 Beta.** The current implementation is a Python-focused editor. Syntax highlighting covers additional languages through Pygments; execution and diagnostics currently target Python.
 
-The output panel handles program input and output, but is not a full terminal emulator. Completion, workspace-wide search and debugging are still planned. Native platform testing and packaged releases also need work.
+The output panel handles program input and output, but is not a full terminal emulator. Completion and debugging are still planned. Native platform testing and packaged releases also need work.
 
 Versions advance when a complete roadmap tier is implemented and validated: P0 → **1.0.1**, all P1 sections → **1.0.2**, P2 → **1.0.3**. Native Windows and macOS validation still prevent marking P0 complete. See the [versioning policy](docs/versioning.md) and [changelog](CHANGELOG.md).
 
@@ -250,7 +262,7 @@ Versions advance when a complete roadmap tier is implemented and validated: P0 �
 - [x] External-file change notifications and reload controls.
 - [x] Image-preview tabs for PNG, JPEG, WebP and SVG, with zoom, fit-to-window, dimensions and a transparency checkerboard.
 - [x] Find/replace in the active file.
-- [ ] Workspace search.
+- [x] Workspace search with grouped results and safe line navigation.
 - [x] Go-to-definition via **Ctrl+right-click** for local/project symbols; Python built-ins are excluded.
 - [ ] Code completion and document formatting.
 - [ ] More package-environment tools and offline dependency workflows.
@@ -260,7 +272,7 @@ The detailed, prioritized checklist is in **[TODO.md](TODO.md)**.
 
 ## Development
 
-`core/workspace_search.py` provides bounded project search, Git ignore handling and open-buffer snapshots; its results view is being integrated.
+`core/workspace_search.py` provides bounded project search, Git ignore handling and open-buffer snapshots. `gui/views/workspace_search.py` owns asynchronous search jobs and grouped results.
 
 `core/definitions.py` resolves project definitions using Jedi and immutable request/result dataclasses. `gui/ui/state/definitions.py` schedules background analysis and rejects stale results.
 
@@ -272,7 +284,7 @@ Crash recovery uses immutable dataclasses and atomic, validated JSON snapshots i
 python -m unittest discover -s tests -v
 ```
 
-The suite currently contains **183 tests**, covering editing, diagnostics, fonts, saving, crash recovery, execution and packages. Recovery tests include a separate process that exits abruptly without normal Qt cleanup. Package tests create temporary virtual environments and install small local fixture wheels; they do not install fixtures into your project interpreter. Qt tests use the offscreen backend for headless execution, load the bundled fonts for font assertions, and accept native Windows path separators and process line endings.
+The suite currently contains **195 tests**, covering editing, diagnostics, fonts, saving, crash recovery, execution and packages. Recovery tests include a separate process that exits abruptly without normal Qt cleanup. Package tests create temporary virtual environments and install small local fixture wheels; they do not install fixtures into your project interpreter. Qt tests use the offscreen backend for headless execution, load the bundled fonts for font assertions, and accept native Windows path separators and process line endings.
 
 ```text
 piuma/
@@ -289,7 +301,7 @@ piuma/
 
 Represent structured domain data with typed dataclasses (or validated models where needed), and annotate new function inputs and return values. Convert to dictionaries at existing UI/settings boundaries.
 
-Regenerate every README screenshot with `python docs/capture_screenshots.py`. The script uses the application’s dark theme, temporary preferences and a temporary Python environment. It runs a real Python script and installs a small local demo wheel without downloading packages. Review all ten images in `docs/screenshots/` after capture.
+Regenerate every README screenshot with `python docs/capture_screenshots.py`. The script uses the application’s dark theme, temporary preferences and a temporary Python environment. It runs a real Python script and installs a small local demo wheel without downloading packages. Review all eleven images in `docs/screenshots/` after capture.
 
 Keep reusable UI code under `gui/ui/`, visible application text in English and icons in SVG. Changes to editing, saving or process behavior should include tests for the affected workflow. Update screenshots when the interface changes.
 

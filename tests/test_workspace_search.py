@@ -93,3 +93,11 @@ class WorkspaceSearchTests(unittest.TestCase):
         self.assertEqual(result.hits, ())
         result = search_workspace(WorkspaceSearchRequest(self.root / "absent", "cat"))
         self.assertTrue(result.error)
+
+
+    def test_expensive_regex_is_reported_as_a_bounded_search_error(self):
+        (self.root / "slow.txt").write_text("a" * 20000 + "!")
+        with patch("core.search.SEARCH_TIMEOUT", 0.001):
+            result = self.search("(a+)+$", SearchOptions(regex=True))
+        self.assertIn("timed out", result.error)
+        self.assertTrue(result.truncated)

@@ -32,7 +32,7 @@ class SearchEngineTests(unittest.TestCase):
         self.assertEqual((edits[0].start, edits[0].end, edits[0].text), (1, 2, "B"))
 
     def test_invalid_regex_and_group_reference_reject_entire_plan(self):
-        for pattern in ("[", "(" * 2000):
+        for pattern in ("[", "(" * 2000, "(?r)abc", "(?V1)abc"):
             with self.subTest(pattern=pattern[:20]), self.assertRaises(SearchError):
                 find_matches("abc", pattern, SearchOptions(regex=True))
         for replacement in (r"\9", r"\g<missing>"):
@@ -51,3 +51,12 @@ class SearchEngineTests(unittest.TestCase):
 
     def test_emoji_offsets_match_qt_utf16_boundaries(self):
         self.assertEqual(utf16_offsets("é😀a"), (0, 1, 3, 4))
+
+
+    def test_expensive_regex_and_replacement_plans_have_a_deadline(self):
+        source = "a" * 20000 + "!"
+        with patch("core.search.SEARCH_TIMEOUT", 0.001):
+            with self.assertRaisesRegex(SearchError, "timed out"):
+                find_matches(source, "(a+)+$", SearchOptions(regex=True))
+            with self.assertRaisesRegex(SearchError, "timed out"):
+                replacement_edits(source, "(a+)+$", "x", SearchOptions(regex=True))

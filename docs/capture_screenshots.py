@@ -166,6 +166,14 @@ def main() -> None:
             if window.tabs.current_editor().file.path != paths.project / "math_tools.py":
                 raise RuntimeError("Definition navigation did not reach the local source file.")
             capture(window, "definitions")
+            window.open_workspace_search()
+            window.search_view.query.setText("calculate_total")
+            window.search_view.search()
+            wait_until(lambda: window.search_view.job is None)
+            if len(window.search_view.last_result.hits) != 3:
+                raise RuntimeError("The demo project search did not return the expected matches.")
+            capture(window, "workspace-search")
+            window.close_settings()
             window.open_file(str(paths.project / "diagnostics_demo.py"))
             editor = window.tabs.current_editor()
             wait_until(lambda: editor.diagnostics.state == "ready")

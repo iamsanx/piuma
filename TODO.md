@@ -41,9 +41,10 @@ A working checklist for the next releases. Items below are planned work, not fea
 - [x] Find and replace in the active file, with case, whole-word and regex options.
   - [x] Add a typed search engine and validate full replacement plans before editing.
   - [x] Connect search controls, highlights, shortcuts and undoable replacements.
-- [ ] Search across a workspace and open results at the matching line.
+  - [x] Time-bound regex matching and validate replacements before applying edits.
+- [x] Search across a workspace and open results at the matching line.
   - [x] Add bounded, cancellable search with Git ignore rules and open-buffer snapshots.
-  - [ ] Add the results view and safe file/line navigation.
+  - [x] Add the results view and safe file/line navigation, with stale-result rejection and Unicode match selection.
 - [ ] Add a quick file picker and a command palette.
 - [ ] Add explorer actions for new files, new folders, rename, move and delete.
 - [x] Detect indentation style and width from the current file (tabs or consistent 2/4/8 spaces; preferences for ambiguous files).
