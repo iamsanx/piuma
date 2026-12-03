@@ -1,9 +1,9 @@
 import codecs
 import io
 import re
-from difflib import SequenceMatcher
 import tokenize
 from dataclasses import dataclass
+from difflib import SequenceMatcher
 from pathlib import Path
 
 

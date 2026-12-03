@@ -200,12 +200,12 @@ class PreferencesTests(unittest.TestCase):
         self.assertEqual(editor.options["tab_size"], 8)
 
     def test_indentation_detection_falls_back_for_ambiguous_input(self):
-        from gui.ui.components.editor.indentation import detect_indentation
+        from gui.ui.components.editor.indentation import Indentation, detect_indentation
         for text in ("", "value = 1\n", "  first\n\tsecond", "   first\n    second"):
             with self.subTest(text=text):
-                self.assertEqual(detect_indentation(text), {})
-        self.assertEqual(detect_indentation("# comment\n    first\n        second"), {"insert_spaces": True, "tab_size": 4})
-        self.assertEqual(detect_indentation("        first\n                second"), {"insert_spaces": True, "tab_size": 8})
+                self.assertEqual(detect_indentation(text), Indentation())
+        self.assertEqual(detect_indentation("# comment\n    first\n        second"), Indentation(insert_spaces=True, tab_size=4))
+        self.assertEqual(detect_indentation("        first\n                second"), Indentation(insert_spaces=True, tab_size=8))
 
     def test_controls_search_reset_and_persistence(self):
         self.window.open_settings()

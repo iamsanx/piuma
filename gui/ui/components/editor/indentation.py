@@ -1,6 +1,7 @@
 import io
-from math import gcd
 import tokenize
+from dataclasses import dataclass
+from math import gcd
 
 
 def next_indent(line: str, tab_size: int = 4, insert_spaces: bool = True) -> str:
@@ -21,9 +22,25 @@ def next_indent(line: str, tab_size: int = 4, insert_spaces: bool = True) -> str
     return indent
 
 
-def detect_indentation(text: str) -> dict:
+@dataclass(frozen=True)
+class Indentation:
+    """Detected values; None means the editor should use its user preference."""
+
+    insert_spaces: bool | None = None
+    tab_size: int | None = None
+
+    def as_options(self) -> dict[str, bool | int]:
+        options: dict[str, bool | int] = {}
+        if self.insert_spaces is not None:
+            options["insert_spaces"] = self.insert_spaces
+        if self.tab_size is not None:
+            options["tab_size"] = self.tab_size
+        return options
+
+
+def detect_indentation(text: str) -> Indentation:
     """Infer consistent indentation, leaving ambiguous files on user defaults."""
-    prefixes = []
+    prefixes: list[str] = []
     for line in text.splitlines():
         if not line.strip() or line.lstrip().startswith("#"):
             continue
@@ -31,16 +48,16 @@ def detect_indentation(text: str) -> dict:
         if prefix:
             prefixes.append(prefix)
     if not prefixes:
-        return {}
+        return Indentation()
     tabs = sum(prefix.strip("\t") == "" for prefix in prefixes)
     spaces = sum(prefix.strip(" ") == "" for prefix in prefixes)
     if tabs == len(prefixes):
-        return {"insert_spaces": False}
+        return Indentation(insert_spaces=False)
     if spaces != len(prefixes):
-        return {}
+        return Indentation()
     width = 0
     for prefix in prefixes:
         width = gcd(width, len(prefix))
     if width in (2, 4, 8):
-        return {"insert_spaces": True, "tab_size": width}
-    return {}
+        return Indentation(insert_spaces=True, tab_size=width)
+    return Indentation()

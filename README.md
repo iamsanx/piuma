@@ -214,6 +214,8 @@ piuma/
 └── tests/                  Qt integration and core behavior tests
 ```
 
+Represent structured domain data with typed dataclasses (or validated models where needed), and annotate new function inputs and return values. Convert to dictionaries at existing UI/settings boundaries.
+
 Keep reusable UI code under `gui/ui/`, visible application text in English and icons in SVG. Changes to editing, saving or process behavior should include tests for the affected workflow. Update screenshots when the interface changes.
 
 ---

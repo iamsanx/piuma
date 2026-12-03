@@ -93,6 +93,11 @@ A working checklist for the next releases. Items below are planned work, not fea
 - [ ] Test a clean installation, first launch and the missing-interpreter/missing-pip paths.
 - [ ] Document release packaging, versioning and screenshot updates.
 
+## Code quality
+
+- [x] Model detected indentation with an immutable typed dataclass; keep dictionary conversion at the settings boundary.
+- [ ] Gradually replace unstructured domain records with typed dataclasses or validated models as those components evolve.
+
 ## Done means
 
 - The feature works through the application UI, including cancellation and failure paths.
