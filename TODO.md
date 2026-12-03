@@ -33,7 +33,7 @@ A working checklist for the next releases. Items below are planned work, not fea
 - [ ] Search across a workspace and open results at the matching line.
 - [ ] Add a quick file picker and a command palette.
 - [ ] Add explorer actions for new files, new folders, rename, move and delete.
-- [ ] Detect indentation style and width from the current file.
+- [x] Detect indentation style and width from the current file (tabs or consistent 2/4/8 spaces; preferences for ambiguous files).
 - [ ] Highlight matching delimiters and add indentation guides.
 - [ ] Add document formatting and optional format-on-save.
 - [ ] Integrate Python completion, signature help, go-to-definition and references through a language server.

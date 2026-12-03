@@ -7,7 +7,7 @@
 [![Version](https://img.shields.io/badge/version-1.0.0_beta-B2A5D3?style=flat-square&labelColor=24212B)](#project-status)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-82B8EF?style=flat-square&logo=python&logoColor=white&labelColor=24212B)](https://www.python.org/downloads/)
 [![Qt](https://img.shields.io/badge/Qt-PySide6-80C7BB?style=flat-square&logo=qt&logoColor=white&labelColor=24212B)](https://doc.qt.io/qtforpython-6/)
-[![Tests](https://img.shields.io/badge/tests-93-E5C07B?style=flat-square&labelColor=24212B)](#development)
+[![Tests](https://img.shields.io/badge/tests-97-E5C07B?style=flat-square&labelColor=24212B)](#development)
 
 **A desktop Python editor with an integrated runner and package manager.**
 
@@ -56,7 +56,7 @@ After the initial source installation, these workflows do not require a separate
 | :--- | :--- |
 | **Editor** | Single-click file opening, movable tabs, custom SVG file icons, line numbers and an active-line highlight. |
 | **Syntax highlighting** | Pygments language detection and a dark palette, with whole-document tokenization to preserve multiline strings and comments. |
-| **Editing tools** | Automatic bracket and quote pairs, selection wrapping, indentation, line duplication, line movement and comment toggling for supported file types. |
+| **Editing tools** | Automatic bracket and quote pairs, selection wrapping, detected file indentation, line duplication, line movement and comment toggling for supported file types. |
 | **Python diagnostics** | Ruff checks for undefined names, syntax errors and common mistakes. Errors appear in the gutter, under the code and beside the affected line. |
 | **Run** | Interpreter discovery, workspace virtual environments, script arguments, working-directory selection, live output, stdin and process stopping. |
 | **Packages** | PyPI lookup by exact name, installation with version constraints, upgrades, uninstallation, local distributions and requirements import/export. |
@@ -164,7 +164,11 @@ Preferences are stored through Qt's `QSettings`. Interpreter selection and progr
 
 Mixed line endings are preserved on unchanged lines. Edited and inserted lines use the first line-ending style detected in the original file; new documents use the configured default. This policy also applies to autosave and Save As.
 
+Indentation is detected when a file opens: consistently tab-indented files use tabs; space-indented files use a common width of 2, 4 or 8. Blank lines and comment-only lines beginning with `#` are ignored. Ambiguous files and new documents use your preferences. Detection is local to each tab; changing an indentation preference explicitly overrides that value in open tabs.
+
 ## Recent additions
+
+- **File indentation:** detect tabs and common space widths without changing global preferences.
 
 - **Mixed line endings:** preserve unchanged lines instead of silently normalizing the entire file.
 
@@ -195,7 +199,7 @@ The detailed, prioritized checklist is in **[TODO.md](TODO.md)**.
 python -m unittest discover -s tests -v
 ```
 
-The suite currently contains **93 tests**, covering editing, diagnostics, fonts, saving, execution and packages. Package tests create temporary virtual environments and install small local fixture wheels; they do not install fixtures into your project interpreter. Qt tests use the offscreen backend for headless execution.
+The suite currently contains **97 tests**, covering editing, diagnostics, fonts, saving, execution and packages. Package tests create temporary virtual environments and install small local fixture wheels; they do not install fixtures into your project interpreter. Qt tests use the offscreen backend for headless execution.
 
 ```text
 piuma/

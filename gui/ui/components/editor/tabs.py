@@ -4,6 +4,7 @@ from PySide6.QtCore import QFileInfo, QSize, Qt, Signal
 from PySide6.QtGui import QTextDocument
 from PySide6.QtWidgets import QApplication, QMenu, QMessageBox, QTabBar, QTabWidget, QWidget
 
+from gui.ui.components.editor.indentation import detect_indentation
 from core.files import TextFile
 from gui.views.editor import PiumaEditor
 from gui.ui.components.buttons.close import CloseButton
@@ -18,6 +19,7 @@ class FileEditor(PiumaEditor):
     def __init__(self, file: TextFile | None, name: str, parent: QWidget | None = None):
         super().__init__(parent)
         self.file = file
+        self.indentation_options = detect_indentation(file.text) if file else {}
         self.name = name
         self.document().setMetaInformation(
             QTextDocument.MetaInformation.DocumentUrl, str(file.path) if file else "",
@@ -117,7 +119,9 @@ class EditorTabs(QTabWidget):
         self.tabBar().style().polish(self.tabBar())
         for index in range(self.count()):
             editor = self.widget(index)
-            editor.apply_settings(values)
+            if key in {"tab_size", "insert_spaces"}:
+                editor.indentation_options.pop(key, None)
+            editor.apply_settings(dict(values, **editor.indentation_options))
             editor.highlighter.set_enabled(values["syntax_highlighting"])
             editor.auto_save.configure(values)
             editor.diagnostics.set_enabled(values["python_diagnostics"])

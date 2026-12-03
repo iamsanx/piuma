@@ -171,6 +171,40 @@ class PreferencesTests(unittest.TestCase):
         QTest.keyClick(editor, Qt.Key.Key_Tab)
         self.assertTrue(editor.text().endswith("\t"))
 
+    def test_detected_indentation_drives_keyboard_editing(self):
+        self.settings.set("auto_save", False)
+        editor = self.open_editor(data=b"if ready:\n  pass\n")
+        self.assertEqual(editor.options["tab_size"], 2)
+        self.assertTrue(editor.options["insert_spaces"])
+        editor.moveCursor(QTextCursor.MoveOperation.End)
+        QTest.keyClick(editor, Qt.Key.Key_Tab)
+        self.assertTrue(editor.text().endswith("\n  "))
+        self.assertEqual(self.settings.values["tab_size"], 4)
+
+    def test_tabs_detected_per_document_without_changing_defaults(self):
+        editor = self.open_editor(data=b"if ready:\n\tpass\n")
+        self.assertFalse(editor.options["insert_spaces"])
+        self.settings.set("font_size", 18)
+        self.assertFalse(editor.options["insert_spaces"])
+        self.window.new_file()
+        self.assertTrue(self.window.tabs.currentWidget().options["insert_spaces"])
+        self.assertFalse(editor.options["insert_spaces"])
+
+    def test_explicit_indentation_setting_overrides_detection(self):
+        editor = self.open_editor(data=b"if ready:\n  pass\n")
+        self.settings.set("tab_size", 8)
+        self.assertEqual(editor.options["tab_size"], 8)
+        self.settings.set("font_size", 18)
+        self.assertEqual(editor.options["tab_size"], 8)
+
+    def test_indentation_detection_falls_back_for_ambiguous_input(self):
+        from gui.ui.components.editor.indentation import detect_indentation
+        for text in ("", "value = 1\n", "  first\n\tsecond", "   first\n    second"):
+            with self.subTest(text=text):
+                self.assertEqual(detect_indentation(text), {})
+        self.assertEqual(detect_indentation("# comment\n    first\n        second"), {"insert_spaces": True, "tab_size": 4})
+        self.assertEqual(detect_indentation("        first\n                second"), {"insert_spaces": True, "tab_size": 8})
+
     def test_controls_search_reset_and_persistence(self):
         self.window.open_settings()
         view = self.window.settings_view
