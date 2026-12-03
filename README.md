@@ -56,9 +56,19 @@ After the initial source installation, these workflows do not require a separate
       <br /><strong>Stay in control of changes.</strong><br />External-file notifications and explicit, safe reloading.
     </td>
   </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/workspace-search.png"><img src="docs/screenshots/workspace-search.png" alt="Compact sidebar search with highlighted grouped matches while the selected source remains visible in the editor" width="100%" /></a>
+      <br /><strong>Search beside your code.</strong><br />Live sidebar results, file counts and one-click navigation without leaving the editor.
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/definitions.png"><img src="docs/screenshots/definitions.png" alt="A local Python function definition opened from another source file using Ctrl and right-click" width="100%" /></a>
+      <br /><strong>Follow project definitions.</strong><br />Ctrl+right-click navigates local symbols while preserving unsaved work.
+    </td>
+  </tr>
 </table>
 
-<sub>Real application captures from a demonstration workspace. Click an image to open it at full size.</sub>
+<sub>Real application captures from an isolated demonstration workspace, including sidebar search beside the active editor. Click an image to open it at full size.</sub>
 
 ## Features
 

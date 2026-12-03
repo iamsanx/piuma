@@ -94,7 +94,7 @@ A working checklist for the next releases. Items below are planned work, not fea
 
 ## Validation progress
 
-- [x] Regenerate and inspect every README screenshot; add an isolated, reproducible capture script and image-preview gallery entry.
+- [x] Regenerate and inspect every README screenshot; add an isolated, reproducible capture script and image-preview/sidebar-search gallery entries.
 
 - [x] Fix dark palette fallback and styled widget backgrounds; refresh notification and recovery screenshots.
 
