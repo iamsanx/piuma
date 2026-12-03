@@ -14,6 +14,7 @@ from ..views.settings import SettingsView
 from gui.ui.settings.store import Settings
 from gui.ui.components.runner.panel import RunPanel
 from gui.views.packages import PackagesView
+from gui.ui.state.recovery import RecoveryManager
 from gui.ui.state.session import clear_session, load_session, save_session
 
 
@@ -100,6 +101,7 @@ class MainWindow(QMainWindow):
         self._restore_timer.setSingleShot(True)
         self._restore_timer.timeout.connect(self._restore_scroll)
         self.restore_session()
+        self.recovery = RecoveryManager(self)
 
     def restore_session(self) -> None:
         if not self.settings.values["restore_session"]:
@@ -296,6 +298,8 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, "Unable to save file", message)
 
     def save_editor(self, editor, automatic=False, default_suffix="", save_as=False) -> bool:
+        if automatic and editor.recovery_pending:
+            return False
         file = editor.file
         if automatic and (file is None or not editor.document().isModified()):
             return False
@@ -367,6 +371,7 @@ class MainWindow(QMainWindow):
         self.tabs.setTabText(index, editor.name)
         self.tabs.update_file_icon(editor)
         self.tabs.setTabToolTip(index, str(path))
+        editor.recovery_pending = False
         editor.document().setModified(False)
         self.statusBar().showMessage(f"Saved {path.name}", 2500)
         self._update_title()
@@ -449,6 +454,9 @@ class MainWindow(QMainWindow):
             if answer != QMessageBox.StandardButton.Yes:
                 event.ignore()
                 return
+        if not self.recovery.finish():
+            event.ignore()
+            return
         if self.settings.values["restore_session"]:
             save_session(self.settings.backend, self.sidebar.model.rootPath(), self.tabs)
         else:

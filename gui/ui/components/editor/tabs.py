@@ -27,6 +27,7 @@ class FileEditor(PiumaEditor):
     def __init__(self, file: TextFile | None, name: str, parent: QWidget | None = None):
         super().__init__(parent)
         self.file = file
+        self.recovery_pending: bool = False
         self.indentation: Indentation = detect_indentation(file.text) if file else Indentation()
         self.name = name
         self.document().setMetaInformation(

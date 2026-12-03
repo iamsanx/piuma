@@ -7,7 +7,7 @@
 [![Version](https://img.shields.io/badge/version-1.0.0_beta-B2A5D3?style=flat-square&labelColor=24212B)](#project-status)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-82B8EF?style=flat-square&logo=python&logoColor=white&labelColor=24212B)](https://www.python.org/downloads/)
 [![Qt](https://img.shields.io/badge/Qt-PySide6-80C7BB?style=flat-square&logo=qt&logoColor=white&labelColor=24212B)](https://doc.qt.io/qtforpython-6/)
-[![Tests](https://img.shields.io/badge/tests-103-E5C07B?style=flat-square&labelColor=24212B)](#development)
+[![Tests](https://img.shields.io/badge/tests-113-E5C07B?style=flat-square&labelColor=24212B)](#development)
 
 **A desktop Python editor with an integrated runner and package manager.**
 
@@ -158,7 +158,11 @@ Closing a modified document offers **Save / Discard / Cancel**. Cancelling the s
 
 **Session restoration is enabled by default.** After a normal exit, Piuma reopens the workspace and saved file tabs in their previous order, including the active file, cursor selection and scroll positions. Missing or unreadable files are skipped with a status message. Disable **Settings → Workspace → Restore previous session** to stop storing and reopening the session.
 
-This restores saved files from disk. Discarded untitled content is not retained; crash recovery is still on the roadmap.
+Session restoration reopens saved files from disk. **Crash recovery** separately keeps modified named and untitled buffers in local recovery snapshots, even when session restoration or autosave is disabled. Capture runs when a document becomes modified and every 1.5 seconds afterwards, so the latest edits between captures may be lost in a sudden crash.
+
+On the next launch, choose **Yes** to recover, **No** to discard the recovery copy, or **Cancel** to keep it for a later launch. Recovered documents remain modified; save each manually to resolve any disk conflict and resume its autosave. Recovery does not overwrite project files. Normal saves, explicit tab discards and successful application shutdown remove the corresponding recovery data.
+
+Snapshots contain document text and the original disk baseline in the local application-data recovery directory (beside settings when using an INI backend). Each snapshot is limited to 64 MiB. Unreadable snapshots are retained and reported in the status bar; an unavailable recovery directory also produces a status message. Active instances keep separate locked snapshots.
 
 Preferences are stored through Qt's `QSettings`. Interpreter selection and program arguments are remembered per workspace. The folder chosen as the working directory controls how relative paths are resolved when a script runs.
 
@@ -167,6 +171,8 @@ Mixed line endings are preserved on unchanged lines. Edited and inserted lines u
 Indentation is detected when a file opens: consistently tab-indented files use tabs; space-indented files use a common width of 2, 4 or 8. Blank lines and comment-only lines beginning with `#` are ignored. Ambiguous files and new documents use your preferences. Detection is local to each tab; changing an indentation preference explicitly overrides that value in open tabs.
 
 ## Recent additions
+
+- **Crash recovery:** restore unsaved named and untitled buffers after an interrupted session, with manual conflict resolution before autosave resumes.
 
 - **File indentation:** detect tabs and common space widths without changing global preferences.
 
@@ -180,11 +186,11 @@ Indentation is detected when a file opens: consistently tab-indented files use t
 
 **1.0.0 Beta.** The current implementation is a Python-focused editor. Syntax highlighting covers additional languages through Pygments; execution and diagnostics currently target Python.
 
-The output panel handles program input and output, but is not a full terminal emulator. Completion, find/replace, debugging, crash recovery and image previews are still planned. Native platform testing and packaged releases also need work.
+The output panel handles program input and output, but is not a full terminal emulator. Completion, find/replace, debugging and image previews are still planned. Native platform testing and packaged releases also need work.
 
 ### Next up
 
-- [ ] Crash recovery and backups for untitled and unsaved documents.
+- [x] Crash recovery for untitled and unsaved documents.
 - [ ] External-file change notifications and reload controls.
 - [ ] Image-preview tabs for PNG, JPEG, WebP and SVG, with zoom, fit-to-window, dimensions and a transparency checkerboard (P1).
 - [ ] Find/replace and workspace search.
@@ -196,13 +202,13 @@ The detailed, prioritized checklist is in **[TODO.md](TODO.md)**.
 
 ## Development
 
-Crash-recovery storage is being implemented in `core/recovery.py`: immutable typed snapshots, atomic writes and validated versioned JSON. Automatic buffer capture and startup restoration are not available yet.
+Crash recovery uses immutable dataclasses and atomic, validated JSON snapshots in `core/recovery.py`; `gui/ui/state/recovery.py` handles periodic capture, instance locks and startup restoration.
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
-The suite currently contains **103 tests**, covering editing, diagnostics, fonts, saving, execution and packages. Package tests create temporary virtual environments and install small local fixture wheels; they do not install fixtures into your project interpreter. Qt tests use the offscreen backend for headless execution, load the bundled fonts for font assertions, and accept native Windows path separators and process line endings.
+The suite currently contains **113 tests**, covering editing, diagnostics, fonts, saving, execution and packages. Package tests create temporary virtual environments and install small local fixture wheels; they do not install fixtures into your project interpreter. Qt tests use the offscreen backend for headless execution, load the bundled fonts for font assertions, and accept native Windows path separators and process line endings.
 
 ```text
 piuma/
