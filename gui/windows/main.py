@@ -7,6 +7,7 @@ from PySide6.QtCore import QDir, QIODevice, QSaveFile, QTimer, Qt
 
 from core.files import TextFile, encode_text, read_text_file
 from core.paths import logos
+from core.version import APP_VERSION
 from gui.ui.components.editor.tabs import DocumentView, EditorTabs, FileEditor
 from gui.ui.images import IMAGE_SUFFIXES
 from gui.views.image_preview import ImagePreview
@@ -23,7 +24,7 @@ from gui.ui.state.session import clear_session, load_session, save_session
 
 
 class MainWindow(QMainWindow):
-    def __init__(self, version: str, settings: Settings | None = None) -> None:
+    def __init__(self, version: str = APP_VERSION.display, settings: Settings | None = None) -> None:
         super().__init__()
 
         self.setWindowTitle("Piuma")

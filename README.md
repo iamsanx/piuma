@@ -215,6 +215,8 @@ Preview limits are 64 MiB per raster source, 40 megapixels per decoded raster an
 
 The output panel handles program input and output, but is not a full terminal emulator. Completion, find/replace and debugging are still planned. Native platform testing and packaged releases also need work.
 
+Versions advance when a complete roadmap tier is implemented and validated: P0 → **1.0.1**, all P1 sections → **1.0.2**, P2 → **1.0.3**. Native Windows and macOS validation still prevent marking P0 complete. See the [versioning policy](docs/versioning.md) and [changelog](CHANGELOG.md).
+
 ### Next up
 
 - [x] Crash recovery for untitled and unsaved documents.

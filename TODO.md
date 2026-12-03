@@ -2,6 +2,10 @@
 
 A working checklist for the next releases. Items below are planned work, not features already available in the beta.
 
+## Version milestones
+
+- Current: **1.0.0 Beta**. Increment the patch version only after a complete tier is implemented and validated: **P0 → 1.0.1**, **P1 (all sections) → 1.0.2**, **P2 → 1.0.3**. Keep the Beta label while release validation is pending. See [versioning policy](docs/versioning.md) and [changelog](CHANGELOG.md).
+
 ## Already working
 
 - [x] File explorer, root-folder header and custom file icons.
@@ -92,7 +96,7 @@ A working checklist for the next releases. Items below are planned work, not fea
 
 - [ ] Choose a project license and add third-party font/icon notices.
 - [ ] Add project metadata and a documented supported Python/platform matrix.
-- [ ] Centralize the application version and reuse it in release metadata and network user agents.
+- [x] Centralize the application version and reuse it in Qt metadata, default window construction, screenshot generation and network user agents.
 - [ ] Add CI for core and Qt tests on Windows, Linux and macOS.
 - [ ] Add linting and formatting checks to CI.
 - [ ] Build and test a standalone Windows distribution.

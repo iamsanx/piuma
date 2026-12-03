@@ -30,6 +30,7 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QMessageBox
 
 from core.recovery import RecoveryDocument, RecoverySnapshot, RecoveryStore
+from core.version import APP_VERSION
 from gui.ui.settings.store import Settings
 from gui.ui.styles.fonts import load_fonts
 from gui.ui.styles.theme import apply_theme
@@ -121,7 +122,7 @@ def main() -> None:
         settings.set("restore_session", False)
         windows: list[MainWindow] = []
         try:
-            window = MainWindow("1.0.0 Beta", settings)
+            window = MainWindow(APP_VERSION.display, settings)
             windows.append(window)
             window.sidebar.set_folder(paths.project)
             window.resize(1280, 800)
@@ -170,7 +171,7 @@ def main() -> None:
                 RecoveryDocument("Untitled-1", 'print("Recovered work")'),
                 RecoveryDocument("Untitled-2", "# Unsaved notes"),
             )))
-            reopened = MainWindow("1.0.0 Beta", settings)
+            reopened = MainWindow(APP_VERSION.display, settings)
             windows.append(reopened)
             reopened.resize(1280, 800)
             reopened.show()

@@ -1,15 +1,18 @@
+import sys
+
 from PySide6.QtWidgets import QApplication
 
-from gui.windows.main import MainWindow
+from core.version import APP_VERSION
 from gui.ui.styles.fonts import load_fonts
 from gui.ui.styles.theme import apply_theme
+from gui.windows.main import MainWindow
 
-import sys
 
 class Piuma:
     def __init__(self) -> None:
-        self.version = "1.0.0 Beta"
+        self.version = APP_VERSION.display
         self.app = QApplication()
+        self.app.setApplicationVersion(APP_VERSION.number)
         load_fonts()
         apply_theme(self.app)
 

@@ -1,9 +1,15 @@
 import json
 
 from PySide6.QtCore import QObject, QUrl, Signal
-from PySide6.QtNetwork import QNetworkAccessManager, QNetworkProxyFactory, QNetworkReply, QNetworkRequest
+from PySide6.QtNetwork import (
+    QNetworkAccessManager,
+    QNetworkProxyFactory,
+    QNetworkReply,
+    QNetworkRequest,
+)
 
 from core.packages import package_requirement
+from core.version import APP_VERSION
 
 
 class PackageIndex(QObject):
@@ -25,7 +31,7 @@ class PackageIndex(QObject):
         self.cancel()
         request = QNetworkRequest(QUrl(f"https://pypi.org/pypi/{requirement.name}/json"))
         request.setRawHeader(b"Accept", b"application/json")
-        request.setRawHeader(b"User-Agent", b"Piuma/0.0.1")
+        request.setRawHeader(b"User-Agent", APP_VERSION.user_agent.encode("ascii"))
         request.setTransferTimeout(15000)
         reply = self.network.get(request)
         self.reply = reply
