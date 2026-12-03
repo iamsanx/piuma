@@ -32,7 +32,7 @@ After the initial source installation, these workflows do not require a separate
       <br /><strong>Errors where you write.</strong><br />Inline messages, line highlights and full details on hover.
     </td>
     <td width="50%" valign="top">
-      <a href="docs/screenshots/packages.png"><img src="docs/screenshots/packages.png" alt="The package manager showing requests from PyPI, the installed package list and a real installation log" width="100%" /></a>
+      <a href="docs/screenshots/packages.png"><img src="docs/screenshots/packages.png" alt="The package manager showing installed packages and the successful installation log for a local demonstration wheel" width="100%" /></a>
       <br /><strong>Dependencies without the terminal.</strong><br />Find, install and manage packages in the Python environment used by Run.
     </td>
   </tr>
@@ -44,6 +44,16 @@ After the initial source installation, these workflows do not require a separate
     <td width="50%" valign="top">
       <a href="docs/screenshots/welcome.png"><img src="docs/screenshots/welcome.png" alt="The Piuma welcome screen with new file, open file and open folder actions" width="100%" /></a>
       <br /><strong>A place to start.</strong><br />Create a file, open an existing one or choose a project folder.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/images.png"><img src="docs/screenshots/images.png" alt="An SVG image in a Piuma preview tab with a transparency checkerboard, dimensions and zoom controls" width="100%" /></a>
+      <br /><strong>Inspect your assets.</strong><br />PNG, JPEG, WebP and SVG previews with zoom and transparency.
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/external-changes.png"><img src="docs/screenshots/external-changes.png" alt="A Python document preserved in the editor while a status-bar button reports an external disk change" width="100%" /></a>
+      <br /><strong>Stay in control of changes.</strong><br />External-file notifications and explicit, safe reloading.
     </td>
   </tr>
 </table>
@@ -241,6 +251,8 @@ piuma/
 ```
 
 Represent structured domain data with typed dataclasses (or validated models where needed), and annotate new function inputs and return values. Convert to dictionaries at existing UI/settings boundaries.
+
+Regenerate every README screenshot with `python docs/capture_screenshots.py`. The script uses the application’s dark theme, temporary preferences and a temporary Python environment. It runs a real Python script and installs a small local demo wheel without downloading packages. Review all eight images in `docs/screenshots/` after capture.
 
 Keep reusable UI code under `gui/ui/`, visible application text in English and icons in SVG. Changes to editing, saving or process behavior should include tests for the affected workflow. Update screenshots when the interface changes.
 
